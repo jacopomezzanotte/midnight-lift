@@ -79,6 +79,7 @@ create or replace function public.become_coach() returns boolean
 language plpgsql security definer set search_path = public as $$
 begin
   if auth.uid() is null then return false; end if;
+  if coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then return false; end if;
   if exists (select 1 from public.coaches where user_id = auth.uid()) then return true; end if;
   if exists (select 1 from public.coaches) then return false; end if;
   insert into public.coaches (user_id) values (auth.uid());
