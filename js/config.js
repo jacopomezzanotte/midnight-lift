@@ -2,5 +2,5 @@
 window.CFG = {
   url: 'https://namyhtxxwcjhoivfiagl.supabase.co',
   key: 'sb_publishable_bCC0O4YnWg8jysdXNaVJ5A_P240cGxD',
-  site: 'https://jacopomezzanotte.github.io/schede-clienti/'
+  site: 'https://jacopomezzanotte.github.io/midnight-lift/'
 };
