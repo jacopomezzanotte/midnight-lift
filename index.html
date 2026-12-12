@@ -61,7 +61,7 @@ h2.sec{font-size:22px;margin:18px 0 8px;color:var(--mute)}
 .ck{min-height:44px;padding:0;font-size:20px;border-radius:10px}
 .st.done .ck{background:var(--ok);border-color:var(--ok);color:#06210f}
 .addset{margin-top:6px;width:100%;background:transparent;border-style:dashed;color:var(--mute)}
-@media(max-width:400px){.sh,.st{grid-template-columns:24px minmax(0,.8fr) 100px 92px 44px}.stp button{min-width:26px}}
+@media(max-width:440px){.sh,.st{grid-template-columns:20px minmax(0,1fr) 94px 86px 42px;gap:5px}.stp button{min-width:26px}.st .prev{font-size:12px}.ex{padding:10px}}
 .restbar{position:fixed;left:0;right:0;bottom:0;background:var(--acc);color:#fff;display:none;align-items:center;gap:10px;padding:12px 16px calc(12px + var(--safe-b));z-index:35;font-weight:700}
 .restbar.on{display:flex}
 .restbar .t{font:700 28px 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums}
@@ -199,9 +199,9 @@ const loadDraft=()=>{try{return JSON.parse(localStorage.getItem('draft')||'null'
 function renderWork(){
   $('#wList').innerHTML=W.ex.map((x,i)=>`<div class="ex" data-x="${i}">
     <div class="exh">${thumb(x.fx)}<div><h3>${esc(x.name)}</h3><div class="meta">${x.sets.length} × ${esc(x.reps||'–')}${x.rest?' · recupero '+esc(x.rest):''}</div>${x.pair?`<div class="pair">Subito dopo: ${esc((W.ex.find(y=>y.id===x.pair)||{}).name||'')}</div>`:''}</div></div>
-    <div class="sets"><div class="sh"><span>#</span><span>Volta scorsa</span><span>kg</span><span>Rip.</span><span></span></div>
-    ${x.sets.map((s,j)=>`<div class="st${s.done?' done':''}" data-s="${j}"><span class="n">${j+1}</span><span class="prev">${x.prev[j]?fmtKg(x.prev[j].kg)+' × '+x.prev[j].reps:'—'}</span>
-      <div class="stp"><button data-k="kg" data-d="-2.5" aria-label="meno 2,5 kg">−</button><input inputmode="decimal" data-in="kg" value="${s.kg===''?'':s.kg}" aria-label="Chili serie ${j+1}"><button data-k="kg" data-d="2.5" aria-label="più 2,5 kg">+</button></div>
+    <div class="sets"><div class="sh"><span>#</span><span>Prima</span><span>kg</span><span>Rip.</span><span></span></div>
+    ${x.sets.map((s,j)=>`<div class="st${s.done?' done':''}" data-s="${j}"><span class="n">${j+1}</span><span class="prev">${x.prev[j]?fmtKg(x.prev[j].kg)+'×'+x.prev[j].reps:'—'}</span>
+      <div class="stp"><button data-k="kg" data-d="-2.5" aria-label="meno 2,5 kg">−</button><input inputmode="decimal" data-in="kg" value="${s.kg===''?'':String(s.kg).replace('.',',')}" aria-label="Chili serie ${j+1}"><button data-k="kg" data-d="2.5" aria-label="più 2,5 kg">+</button></div>
       <div class="stp"><button data-k="reps" data-d="-1" aria-label="una ripetizione in meno">−</button><input inputmode="numeric" data-in="reps" value="${s.reps===''?'':s.reps}" aria-label="Ripetizioni serie ${j+1}"><button data-k="reps" data-d="1" aria-label="una ripetizione in più">+</button></div>
       <button class="ck" data-ck aria-label="Serie fatta">✓</button></div>`).join('')}
     </div><button class="addset" data-add>+ Aggiungi serie</button></div>`).join('');
@@ -211,8 +211,8 @@ $('#wList').addEventListener('click',e=>{const exEl=e.target.closest('[data-x]')
   if(e.target.closest('[data-add]')){const l=x.sets[x.sets.length-1]||{kg:'',reps:''};x.sets.push({kg:l.kg,reps:l.reps,done:false});saveDraft();renderWork();return}
   const st=e.target.closest('[data-s]');if(!st)return;const s=x.sets[+st.dataset.s];
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.k){const k=b.dataset.k,d=+b.dataset.d;let v=(+s[k]||0)+d;if(k==='kg')v=Math.max(0,Math.round(v*4)/4);else v=Math.max(0,Math.round(v));s[k]=v;st.querySelector(`[data-in="${k}"]`).value=v;saveDraft();return}
-  if(b.hasAttribute('data-ck')){if(!s.done&&(!(+s.reps>0))){toast('Inserisci le ripetizioni');return}s.done=!s.done;st.classList.toggle('done',s.done);saveDraft();if(s.done){navigator.vibrate&&navigator.vibrate(30);const nextPair=x.pair&&W.ex.find(y=>y.id===x.pair);startRest(nextPair?0:parseRest(x.rest))}}
+  if(b.dataset.k){const k=b.dataset.k,d=+b.dataset.d;let v=(+s[k]||0)+d;if(k==='kg')v=Math.max(0,Math.round(v*4)/4);else v=Math.max(0,Math.round(v));s[k]=v;st.querySelector(`[data-in="${k}"]`).value=String(v).replace('.',',');saveDraft();return}
+  if(b.hasAttribute('data-ck')){if(!s.done&&(!(+s.reps>0))){toast('Inserisci le ripetizioni');return}s.done=!s.done;st.classList.toggle('done',s.done);saveDraft();if(s.done){navigator.vibrate&&navigator.vibrate(30);const nextPair=x.pair&&W.ex.find(y=>y.id===x.pair);startRest(nextPair||!x.rest?0:parseRest(x.rest))}}
 });
 $('#wList').addEventListener('input',e=>{const inp=e.target.closest('[data-in]');if(!inp)return;const x=W.ex[+inp.closest('[data-x]').dataset.x],s=x.sets[+inp.closest('[data-s]').dataset.s];const v=inp.value.replace(',','.');s[inp.dataset.in]=v===''?'':+v;saveDraft()});
 function startRest(sec){stopRest();if(!sec)return;restEnd=Date.now()+sec*1000;$('#rest').classList.add('on');tickRest();restI=setInterval(tickRest,250)}
