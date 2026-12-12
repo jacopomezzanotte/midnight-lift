@@ -33,6 +33,18 @@ h2.sec{font-size:22px;margin:18px 0 8px;color:var(--mute)}
 .sess{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line);text-align:left;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;border-radius:0;min-height:0;font-weight:500}
 .sess b{display:block}
 .sess small{color:var(--mute)}
+/* aggiungi alla Home */
+.a2h{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--acc);border-radius:14px;padding:12px;margin:4px 0 14px}
+.a2h img{width:52px;height:52px;border-radius:12px}
+.a2h b{display:block;font-size:16px}.a2h small{color:var(--mute);font-size:13px}
+.a2h .x{border:0;background:none;color:var(--mute);min-height:0;padding:4px 6px;font-size:18px;align-self:start}
+.a2h-go{grid-column:1/-1;width:100%}
+.steps{list-style:none;padding:0;margin:12px 0;display:grid;gap:12px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start;counter-increment:s}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--acc);color:#fff;font:700 18px 'Barlow Condensed',sans-serif}
+.steps .ico{display:inline-grid;place-items:center;vertical-align:middle;width:28px;height:28px;border-radius:7px;background:var(--card2);border:1px solid var(--line);margin:0 2px}
+.steps .ico svg{width:17px;height:17px}
+.ptabs{display:flex;gap:6px;margin-top:6px}.ptabs button{flex:1;min-height:38px}.ptabs button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 /* tabs */
 .tabs{position:fixed;left:0;right:0;bottom:0;background:#141416ee;backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;padding-bottom:var(--safe-b);z-index:30}
 .tabs button{flex:1;border:0;background:none;border-radius:0;color:var(--mute);font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px}
@@ -94,6 +106,7 @@ h2.sec{font-size:22px;margin:18px 0 8px;color:var(--mute)}
 <section class="view" id="v-home">
   <div class="top"><h1 id="hello">La tua scheda</h1></div>
   <p class="hint" id="planInfo"></p>
+  <div id="a2hSlot"></div>
   <div class="days" id="days"></div>
   <h2 class="sec">Ultimi allenamenti</h2>
   <div id="recent"></div>
@@ -180,7 +193,7 @@ function renderHome(){
   const doneThisWeek=new Set(sessions.filter(s=>new Date(s.started_at)>=weekStart).map(s=>s.day));
   $('#days').innerHTML=planDays().map(d=>{const groups=[...new Set(d.items.map(i=>i.group).filter(Boolean))];const sets=d.items.reduce((a,i)=>a+(+i.sets||0),0);
     return`<button class="dayc${d.d===today?' today':''}" data-start="${d.d}"><h3>${esc(d.label||DAYS_LONG[d.d])}${d.d===today?' · oggi':''}</h3><span class="go">Inizia</span><span class="gr">${d.items.length} esercizi · ${sets} serie${groups.length?' · '+esc(groups.slice(0,4).join(', '))+(groups.length>4?'…':''):''}${doneThisWeek.has(d.d)?' <span class="done">✓ fatto questa settimana</span>':''}</span></button>`}).join('')||'<p class="hint">Nessun giorno in scheda per ora.</p>';
-  $('#recent').innerHTML=sessions.slice(0,5).map(sessRow).join('')||'<p class="hint">Ancora nessun allenamento: inizia dal giorno di oggi.</p>';
+  renderA2H();$('#recent').innerHTML=sessions.slice(0,5).map(sessRow).join('')||'<p class="hint">Ancora nessun allenamento: inizia dal giorno di oggi.</p>';
 }
 function sessStats(s){const ls=logs.filter(l=>l.session_id===s.id);return{sets:ls.length,vol:ls.reduce((a,l)=>a+(+l.kg||0)*(+l.reps||0),0),dur:s.finished_at?(new Date(s.finished_at)-new Date(s.started_at))/1000:0}}
 function sessRow(s){const st=sessStats(s);return`<button class="sess" data-sess="${s.id}"><span><b>${esc(s.day_label||'Allenamento')}</b><small>${fmtDate(s.started_at)}${st.dur?' · '+fmtDur(st.dur):''}</small></span><span style="text-align:right"><b>${st.sets} serie</b><small>${fmtKg(st.vol)} kg</small></span></button>`}
@@ -251,6 +264,32 @@ function renderProg(){const items=[];const seen=new Set();planDays().forEach(d=>
 function showSession(id){const s=sessions.find(x=>x.id===id);if(!s)return;const ls=logs.filter(l=>l.session_id===id);const by={};ls.forEach(l=>(by[l.exercise_name]=by[l.exercise_name]||[]).push(l));
   modal(`<h3>${esc(s.day_label||'Allenamento')}</h3><p class="hint">${fmtDate(s.started_at)}</p>${Object.entries(by).map(([n,a])=>`<div><b>${esc(n)}</b><div class="hint">${a.sort((x,y)=>x.set_index-y.set_index).map(l=>`${fmtKg(+l.kg)} × ${l.reps}`).join(' · ')}</div></div>`).join('')}<div class="acts"><button class="pri" data-close>Chiudi</button></div>`)}
 function bigPhoto(x){modal(`${thumb(x.fx,true)}<h3>${esc(x.name)}</h3><div class="acts"><button class="pri" data-close>Chiudi</button></div>`)}
+
+
+/* ---------- tutorial: aggiungi alla Home ---------- */
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const UA=navigator.userAgent;const isIOS=/iPhone|iPad|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);const isAndroid=/Android/.test(UA);
+let deferredPrompt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;renderA2H()});
+addEventListener('appinstalled',()=>{try{localStorage.setItem('a2h','done')}catch(_){}renderA2H()});
+function renderA2H(){const slot=$('#a2hSlot');if(!slot)return;let off='';try{off=localStorage.getItem('a2h')||''}catch(_){}
+  if(isStandalone()||off){slot.innerHTML='';return}
+  slot.innerHTML=`<div class="a2h"><img src="icons/icon-192.png" alt=""><div><b>Metti Midnight Lift nella Home</b><small>La apri con un tocco, come un'app, a schermo intero.</small></div><button class="x" id="a2hX" aria-label="Non mostrare più">✕</button><button class="pri a2h-go" id="a2hGo">${deferredPrompt?'Aggiungi alla Home':'Come si fa (30 secondi)'}</button></div>`;
+  $('#a2hX').onclick=()=>{try{localStorage.setItem('a2h','no')}catch(_){}renderA2H()};
+  $('#a2hGo').onclick=async()=>{if(deferredPrompt){deferredPrompt.prompt();const r=await deferredPrompt.userChoice;deferredPrompt=null;if(r.outcome==='accepted'){try{localStorage.setItem('a2h','done')}catch(_){}}renderA2H();return}a2hGuide(isAndroid?'and':'ios')}}
+const IC={share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
+  dots:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>'};
+function a2hGuide(p){const ios=`<ol class="steps">
+  <li><span>Apri questa pagina con <b>Safari</b>. Se l'hai aperta da WhatsApp, tocca i tre puntini o la bussola e scegli <b>Apri in Safari</b>.</span></li>
+  <li><span>Tocca il tasto <b>Condividi</b> <span class="ico">${IC.share}</span> in basso al centro (su iPad in alto a destra).</span></li>
+  <li><span>Scorri e tocca <b>Aggiungi alla schermata Home</b> <span class="ico">${IC.plus}</span>.</span></li>
+  <li><span>Tocca <b>Aggiungi</b> in alto a destra. L'icona con la luna compare nella Home.</span></li></ol>`;
+  const and=`<ol class="steps">
+  <li><span>Apri questa pagina con <b>Chrome</b>. Se l'hai aperta da WhatsApp, tocca i tre puntini e scegli <b>Apri in Chrome</b>.</span></li>
+  <li><span>Tocca il menu <span class="ico">${IC.dots}</span> in alto a destra.</span></li>
+  <li><span>Tocca <b>Aggiungi a schermata Home</b> (o <b>Installa app</b>).</span></li>
+  <li><span>Conferma con <b>Aggiungi</b> o <b>Installa</b>. L'icona con la luna compare nella Home.</span></li></ol>`;
+  modal(`<h3>Aggiungi alla Home</h3><div class="ptabs"><button data-p="ios" aria-pressed="${p==='ios'}">iPhone</button><button data-p="and" aria-pressed="${p==='and'}">Android</button></div>${p==='ios'?ios:and}<p class="hint">Da quel momento apri Midnight Lift dall'icona: resti sempre collegato alla tua scheda.</p><div class="acts"><button class="pri" data-close>Ho capito</button></div>`,()=>{$$('#modBox [data-p]').forEach(b=>b.onclick=()=>a2hGuide(b.dataset.p))})}
 
 /* ---------- finestre ---------- */
 function modal(html,after){$('#modBox').innerHTML=html;$('#mod').classList.add('on');after&&after();const f=$('#modBox button');f&&f.focus()}
