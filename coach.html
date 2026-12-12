@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Coach · Schede clienti</title>
+<meta name="theme-color" content="#0f0f10">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<style>
+body{padding:env(safe-area-inset-top,0px) 0 40px}
+.wrap{max-width:1000px}
+header{display:flex;align-items:center;gap:10px;padding:16px 0;border-bottom:1px solid var(--line);margin-bottom:16px}
+header h1{font-size:30px}header h1 b{color:var(--acc)}
+.view{display:none}.view.on{display:block}
+.login{max-width:420px;margin:8vh auto;display:grid;gap:12px}
+.login h2{font-size:32px}
+.cl{display:grid;gap:10px}
+.cli{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;min-height:0}
+.cli h3{font-size:24px}.cli small{color:var(--mute);grid-column:1}
+.cli .k{grid-row:1/span 2;grid-column:2;text-align:right}
+.cli .k b{display:block;font:700 26px 'Barlow Condensed',sans-serif}.cli .k small{display:block}
+.grid2{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.grid2{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+.sec h2{font-size:24px;margin:0 0 10px}
+.dlist{display:grid;gap:8px}
+.dl b{display:block}.dl small{color:var(--mute)}
+.linkbox{display:flex;gap:8px}.linkbox input{flex:1;font-size:13px}
+.ses{padding:10px 0;border-top:1px solid var(--line)}
+.ses b{display:block}.ses small{color:var(--mute)}
+.exr{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.exr .val{text-align:right;font:700 18px 'Barlow Condensed',sans-serif}.exr .val small{display:block;font:500 12px Barlow,sans-serif;color:var(--mute)}
+.up{color:var(--ok)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.stats .card{text-align:center;padding:12px 6px}.stats b{display:block;font:700 30px/1 'Barlow Condensed',sans-serif}.stats small{color:var(--mute);font-size:12px}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Schede <b>clienti</b> · coach</h1><span class="sp"></span><button class="ghost" id="bOut" hidden>Esci</button></header>
+
+<section class="view on" id="v-load"><p class="hint">Caricamento…</p></section>
+
+<section class="view" id="v-login"><form class="login" id="fLogin">
+  <h2 id="lT">Accedi</h2>
+  <p class="hint" id="lH">Entra con l'email e la password del tuo account coach.</p>
+  <input type="email" id="lE" autocomplete="email" placeholder="Email" required>
+  <input type="password" id="lP" autocomplete="current-password" placeholder="Password" required minlength="8">
+  <button class="pri" type="submit" id="lGo">Accedi</button>
+  <button type="button" class="ghost" id="lSw">Prima volta? Crea l'account coach</button>
+  <p class="hint" id="lMsg"></p>
+</form></section>
+
+<section class="view" id="v-notcoach"><div class="card"><h2>Account non abilitato</h2><p class="hint">Questo account non è il coach di questo sito. Esci ed entra con l'account coach.</p></div></section>
+
+<section class="view" id="v-list">
+  <div class="row" style="margin-bottom:12px"><h2 style="font-size:28px">I tuoi clienti</h2><span class="sp"></span><button class="pri" id="bNew">+ Nuovo cliente</button></div>
+  <div class="cl" id="clients"></div>
+  <div class="row" style="margin-top:24px"><span class="sp"></span><button id="bDump">Scarica tutti i dati</button></div>
+</section>
+
+<section class="view" id="v-client">
+  <div class="row" style="margin-bottom:12px"><button class="ghost" id="bBack">‹ Clienti</button><span class="sp"></span><button id="bDel" class="ghost" style="color:var(--acc)">Elimina cliente</button></div>
+  <h2 id="cName" style="font-size:36px;margin-bottom:12px"></h2>
+  <div class="stats" id="cStats"></div>
+  <div class="grid2">
+    <div>
+      <div class="card sec"><h2>Progressi per esercizio</h2><div id="cEx"></div></div>
+      <div class="card sec" style="margin-top:14px"><h2>Allenamenti</h2><div id="cSes"></div></div>
+    </div>
+    <div>
+      <div class="card sec"><h2>Link per il cliente</h2><p class="hint">Mandalo al cliente: aprendolo sul telefono vede la sua scheda e segna i carichi. Può aggiungerlo alla schermata Home come un'app.</p>
+        <div class="linkbox"><input id="cLink" readonly aria-label="Link del cliente"><button id="bCopy">Copia</button></div>
+        <div class="acts" style="margin-top:8px"><a id="bWa" class="tag" style="padding:10px 14px;font-size:14px" target="_blank" rel="noopener">Invia su WhatsApp</a><button id="bRegen" class="ghost">Nuovo link</button></div>
+        <p class="hint">"Nuovo link" disattiva quello vecchio: usalo se il cliente cambia telefono o se il link finisce nelle mani sbagliate.</p></div>
+      <div class="card sec" style="margin-top:14px"><h2>Scheda</h2><div class="dlist" id="cPlan"></div>
+        <button id="bPlan" style="margin-top:10px;width:100%">Aggiorna scheda</button></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<div class="modal" id="mod"><div id="modBox"></div></div>
+
+<script src="js/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/common.js"></script>
+<script>
+{
+let clients=[],cur=null,signup=false;
+const view=v=>$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+function modal(html,after){$('#modBox').innerHTML=html;$('#mod').classList.add('on');after&&after()}
+function closeModal(){$('#mod').classList.remove('on')}
+$('#mod').addEventListener('click',e=>{if(e.target.id==='mod'||e.target.closest('[data-close]'))closeModal()});
+
+/* ---------- accesso ---------- */
+$('#lSw').onclick=()=>{signup=!signup;$('#lT').textContent=signup?'Crea l\'account coach':'Accedi';$('#lGo').textContent=signup?'Crea account':'Accedi';$('#lSw').textContent=signup?'Ho già un account: accedi':'Prima volta? Crea l\'account coach';$('#lH').textContent=signup?'Il primo account creato diventa il coach di questo sito. Scegli una password di almeno 8 caratteri.':'Entra con l\'email e la password del tuo account coach.';$('#lP').autocomplete=signup?'new-password':'current-password'};
+$('#fLogin').onsubmit=async e=>{e.preventDefault();$('#lMsg').textContent='';$('#lGo').disabled=true;const email=$('#lE').value.trim(),password=$('#lP').value;
+  try{const r=signup?await sb.auth.signUp({email,password,options:{emailRedirectTo:CFG.site+'coach.html'}}):await sb.auth.signInWithPassword({email,password});if(r.error)throw r.error;
+    if(signup&&!r.data.session){$('#lMsg').textContent='Ti ho mandato un\'email di conferma: aprila e poi torna qui ad accedere.';return}
+    await start()}catch(err){$('#lMsg').textContent=/Invalid login/i.test(err.message)?'Email o password sbagliate.':'Errore: '+err.message}finally{$('#lGo').disabled=false}};
+$('#bOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+async function start(){const {data:{session}}=await sb.auth.getSession();if(!session||session.user.is_anonymous){view('login');return}
+  $('#bOut').hidden=false;const r=await sb.rpc('become_coach');if(r.error||!r.data){view('notcoach');return}await loadClients();view('list')}
+
+/* ---------- clienti ---------- */
+async function loadClients(){const r=await sb.from('clients').select('id,name,plan,plan_updated_at,created_at').order('created_at');clients=r.data||[];
+  const ids=clients.map(c=>c.id);let ses=[];if(ids.length){const s=await sb.from('sessions').select('id,client_id,started_at').in('client_id',ids).order('started_at',{ascending:false}).limit(2000);ses=s.data||[]}
+  const wk=Date.now()-7*864e5;
+  $('#clients').innerHTML=clients.map(c=>{const cs=ses.filter(s=>s.client_id===c.id);const last=cs[0];const w=cs.filter(s=>new Date(s.started_at)>wk).length;
+    return`<button class="cli" data-c="${c.id}"><h3>${esc(c.name)}</h3><span class="k"><b>${w}</b><small>allenamenti in 7 giorni</small></span><small>${last?'Ultimo allenamento '+fmtDate(last.started_at):'Nessun allenamento ancora'} · ${c.plan?((c.plan.days||[]).filter(d=>d.items&&d.items.length).length+' giorni in scheda'):'scheda da caricare'}</small></button>`}).join('')||'<p class="hint">Nessun cliente: premi "Nuovo cliente".</p>'}
+$('#clients').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)openClient(b.dataset.c)});
+function planForm(title,name,withName){return`<h3>${title}</h3>${withName?`<label class="hint" for="nName">Nome del cliente</label><input id="nName" value="${esc(name||'')}" placeholder="Nome e cognome">`:''}
+  <label class="hint" for="nPlan">Scheda: in "Schede clienti" su Claude premi <b>Esporta per l'app</b>, poi incolla qui (tieni premuto e Incolla).</label><textarea id="nPlan" placeholder='{"v":1,...}'></textarea><p class="hint" id="nErr" style="color:var(--acc)"></p>
+  <div class="acts"><button data-close>Annulla</button><button class="pri" id="nOk">Salva</button></div>`}
+function parsePlan(t){if(!t.trim())return null;const p=JSON.parse(t);if(!p||!Array.isArray(p.days))throw new Error('formato');return p}
+$('#bNew').onclick=()=>modal(planForm('Nuovo cliente','',true),()=>{$('#nOk').onclick=async()=>{const name=$('#nName').value.trim();let plan=null;
+  if(!name){$('#nErr').textContent='Scrivi il nome del cliente.';return}
+  try{plan=parsePlan($('#nPlan').value)}catch(_){$('#nErr').textContent='Il testo incollato non è una scheda valida: rifai "Esporta per l\'app" e incolla di nuovo.';return}
+  if(!plan&&$('#nPlan').value.trim()===''){/* scheda facoltativa */}
+  if(plan&&plan.name&&!name)$('#nName').value=plan.name;
+  const {data:{user}}=await sb.auth.getUser();
+  const r=await sb.from('clients').insert({coach_id:user.id,name,plan,plan_updated_at:plan?new Date().toISOString():null}).select('id').single();
+  if(r.error){$('#nErr').textContent='Errore: '+r.error.message;return}
+  await sb.from('invites').insert({token:randToken(),client_id:r.data.id});closeModal();await loadClients();openClient(r.data.id)}});
+$('#bBack').onclick=async()=>{await loadClients();view('list')};
+
+/* ---------- scheda cliente e progressi ---------- */
+async function openClient(id){cur=clients.find(c=>c.id===id);if(!cur)return;view('client');scrollTo(0,0);$('#cName').textContent=cur.name;
+  // link
+  let inv=await sb.from('invites').select('token').eq('client_id',id).order('created_at',{ascending:false}).limit(1);
+  let tok=inv.data&&inv.data[0]&&inv.data[0].token;if(!tok){tok=randToken();await sb.from('invites').insert({token:tok,client_id:id})}
+  setLink(tok);renderPlan();
+  const s=await sb.from('sessions').select('id,day_label,started_at,finished_at').eq('client_id',id).order('started_at',{ascending:false}).limit(300);const ses=s.data||[];
+  const l=await sb.from('set_logs').select('session_id,exercise_id,exercise_name,set_index,kg,reps,created_at').eq('client_id',id).order('created_at',{ascending:false}).limit(10000);const logs=l.data||[];
+  const wk=Date.now()-7*864e5,m30=Date.now()-30*864e5;const vol=a=>a.reduce((x,y)=>x+(+y.kg||0)*(+y.reps||0),0);
+  const ids30=new Set(ses.filter(x=>new Date(x.started_at)>m30).map(x=>x.id));
+  $('#cStats').innerHTML=`<div class="card"><b>${ses.filter(x=>new Date(x.started_at)>wk).length}</b><small>allenamenti in 7 giorni</small></div><div class="card"><b>${ids30.size}</b><small>in 30 giorni</small></div><div class="card"><b>${fmtKg(vol(logs.filter(x=>ids30.has(x.session_id)))/1000)}</b><small>tonnellate in 30 giorni</small></div><div class="card"><b>${ses[0]?fmtDate(ses[0].started_at):'–'}</b><small>ultimo allenamento</small></div>`;
+  // progressi per esercizio
+  const byEx={};logs.forEach(x=>(byEx[x.exercise_id]=byEx[x.exercise_id]||[]).push(x));const order=new Map(ses.map((x,i)=>[x.id,i]));
+  const fxOf={};((cur.plan&&cur.plan.days)||[]).forEach(d=>(d.items||[]).forEach(i=>fxOf[i.id]=i.fx));
+  $('#cEx').innerHTML=Object.entries(byEx).map(([eid,arr])=>{const bySess={};arr.forEach(x=>(bySess[x.session_id]=bySess[x.session_id]||[]).push(x));
+    const ser=Object.entries(bySess).sort((a,b)=>(order.get(b[0])??0)-(order.get(a[0])??0)).map(([sid,ls])=>{const top=ls.reduce((p,q)=>e1rm(+q.kg,+q.reps)>e1rm(+p.kg,+p.reps)?q:p,ls[0]);return{top,best:e1rm(+top.kg,+top.reps)}});
+    const last=ser[ser.length-1],first=ser[0],diff=last.best-first.best;
+    return{n:arr[0].exercise_name,html:`<div class="exr">${thumb(fxOf[eid])}<div><b>${esc(arr[0].exercise_name)}</b><small class="hint">Ultima serie migliore: ${fmtKg(+last.top.kg)} kg × ${last.top.reps} · ${ser.length} sedute</small>${sparkline(ser.map(x=>x.best))}</div><div class="val">${fmtKg(last.best)} kg<small>massimale stimato</small>${ser.length>1?`<small class="${diff>=0?'up':''}">${diff>=0?'+':''}${fmtKg(diff)} kg dall'inizio</small>`:''}</div></div>`}}).sort((a,b)=>a.n.localeCompare(b.n)).map(x=>x.html).join('')||'<p class="hint">Quando il cliente segna i primi allenamenti, qui vedi come migliorano i carichi.</p>';
+  $('#cSes').innerHTML=ses.slice(0,30).map(x=>{const ls=logs.filter(y=>y.session_id===x.id);const by={};ls.forEach(y=>(by[y.exercise_name]=by[y.exercise_name]||[]).push(y));
+    return`<details class="ses"><summary><b style="display:inline">${esc(x.day_label||'Allenamento')}</b> <small>· ${fmtDate(x.started_at)} · ${ls.length} serie · ${fmtKg(vol(ls))} kg</small></summary>${Object.entries(by).map(([n,a])=>`<div style="margin:6px 0 0"><b style="font-size:15px">${esc(n)}</b><div class="hint">${a.sort((p,q)=>p.set_index-q.set_index).map(y=>`${fmtKg(+y.kg)} × ${y.reps}`).join(' · ')}</div></div>`).join('')}</details>`}).join('')||'<p class="hint">Ancora nessun allenamento registrato.</p>'}
+function setLink(tok){const link=CFG.site+'?i='+tok;$('#cLink').value=link;$('#bWa').href='https://wa.me/?text='+encodeURIComponent(`Ciao ${cur.name.split(' ')[0]}! Ecco la tua scheda: apri il link, segna carichi e ripetizioni a ogni allenamento. ${link}`)}
+function renderPlan(){const days=((cur.plan&&cur.plan.days)||[]).filter(d=>d.items&&d.items.length);
+  $('#cPlan').innerHTML=days.map(d=>`<div class="dl"><b>${esc(d.label||DAYS_LONG[d.d])}</b><small>${d.items.map(i=>esc(i.name)+' '+i.sets+'×'+esc(i.reps||'')).join(' · ')}</small></div>`).join('')||'<p class="hint">Nessuna scheda caricata.</p>';
+  $('#bPlan').textContent=days.length?'Aggiorna scheda':'Carica scheda'}
+$('#bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#cLink').value);toast('Link copiato')}catch(_){$('#cLink').select();toast('Seleziona e copia il link')}};
+$('#bRegen').onclick=()=>modal(`<h3>Creare un nuovo link?</h3><p class="hint">Il link vecchio smette di funzionare per chi non l'ha ancora aperto. I telefoni già collegati continuano a funzionare, e i dati restano tutti.</p><div class="acts"><button data-close>Annulla</button><button class="pri" id="rgOk">Crea nuovo link</button></div>`,()=>{$('#rgOk').onclick=async()=>{await sb.from('invites').delete().eq('client_id',cur.id);const t=randToken();await sb.from('invites').insert({token:t,client_id:cur.id});setLink(t);closeModal();toast('Nuovo link pronto')}});
+$('#bPlan').onclick=()=>modal(planForm('Aggiorna scheda di '+esc(cur.name),cur.name,false),()=>{$('#nOk').onclick=async()=>{let plan;try{plan=parsePlan($('#nPlan').value)}catch(_){$('#nErr').textContent='Il testo incollato non è una scheda valida: rifai "Esporta per l\'app" e incolla di nuovo.';return}if(!plan){$('#nErr').textContent='Incolla la scheda.';return}
+  const r=await sb.from('clients').update({plan,plan_updated_at:new Date().toISOString()}).eq('id',cur.id);if(r.error){$('#nErr').textContent='Errore: '+r.error.message;return}cur.plan=plan;renderPlan();closeModal();toast('Scheda aggiornata: il cliente la vede subito')}});
+$('#bDel').onclick=()=>modal(`<h3>Eliminare ${esc(cur.name)}?</h3><p class="hint">Si cancellano anche tutti i suoi allenamenti registrati. Non si può annullare.</p><div class="acts"><button data-close>Annulla</button><button class="pri" id="dOk">Elimina</button></div>`,()=>{$('#dOk').onclick=async()=>{await sb.from('clients').delete().eq('id',cur.id);closeModal();await loadClients();view('list');toast('Cliente eliminato')}});
+$('#bDump').onclick=async()=>{const out={};for(const t of ['clients','invites','client_links','sessions','set_logs']){const r=await sb.from(t).select('*').limit(50000);out[t]=r.data||[]}
+  const blob=new Blob([JSON.stringify(out,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='schede-clienti-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();toast('File di backup scaricato')};
+
+start().catch(e=>{console.error(e);view('login')});
+}
+</script>
+</body>
+</html>
