@@ -58,7 +58,7 @@ header h1{font-size:30px}header h1 b{color:var(--acc)}
 <section class="view" id="v-notcoach"><div class="card"><h2>Account non abilitato</h2><p class="hint">Questo account non è il coach di questo sito. Esci ed entra con l'account coach.</p></div></section>
 
 <section class="view" id="v-list">
-  <div class="row" style="margin-bottom:12px"><h2 style="font-size:28px">I tuoi clienti</h2><span class="sp"></span><button class="pri" id="bNew">+ Nuovo cliente</button></div>
+  <div class="row" style="margin-bottom:12px"><h2 style="font-size:28px">I tuoi clienti</h2><span class="sp"></span><a class="tag" href="planner.html" style="padding:10px 14px;font-size:14px">Schede</a><button class="pri" id="bNew">+ Nuovo cliente</button></div>
   <div class="cl" id="clients"></div>
   <div class="row" style="margin-top:24px"><span class="sp"></span><button id="bDump">Scarica tutti i dati</button></div>
 </section>
@@ -78,7 +78,8 @@ header h1{font-size:30px}header h1 b{color:var(--acc)}
         <div class="acts" style="margin-top:8px"><a id="bWa" class="tag" style="padding:10px 14px;font-size:14px" target="_blank" rel="noopener">Invia su WhatsApp</a><button id="bRegen" class="ghost">Nuovo link</button></div>
         <p class="hint">"Nuovo link" disattiva quello vecchio: usalo se il cliente cambia telefono o se il link finisce nelle mani sbagliate.</p></div>
       <div class="card sec" style="margin-top:14px"><h2>Scheda</h2><div class="dlist" id="cPlan"></div>
-        <button id="bPlan" style="margin-top:10px;width:100%">Aggiorna scheda</button></div>
+        <a id="bEdit" class="tag" style="display:block;text-align:center;margin-top:10px;padding:12px;font-size:15px;background:var(--acc);color:#fff;border-color:var(--acc)">Modifica scheda</a>
+        <button id="bPlan" class="ghost" style="margin-top:6px;width:100%;font-size:13px;color:var(--mute)">Incolla una scheda esportata</button></div>
     </div>
   </div>
 </section>
@@ -106,7 +107,7 @@ $('#fLogin').onsubmit=async e=>{e.preventDefault();$('#lMsg').textContent='';$('
     await start()}catch(err){$('#lMsg').textContent=/Invalid login/i.test(err.message)?'Email o password sbagliate.':'Errore: '+err.message}finally{$('#lGo').disabled=false}};
 $('#bOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
 async function start(){const {data:{session}}=await sb.auth.getSession();if(!session||session.user.is_anonymous){view('login');return}
-  $('#bOut').hidden=false;const r=await sb.rpc('become_coach');if(r.error||!r.data){view('notcoach');return}await loadClients();view('list')}
+  $('#bOut').hidden=false;const r=await sb.rpc('become_coach');if(r.error||!r.data){view('notcoach');return}await loadClients();view('list');const want=new URLSearchParams(location.search).get('c');if(want&&clients.some(c=>c.id===want))openClient(want)}
 
 /* ---------- clienti ---------- */
 async function loadClients(){const r=await sb.from('clients').select('id,name,plan,plan_updated_at,created_at').order('created_at');clients=r.data||[];
@@ -119,15 +120,9 @@ function planForm(title,name,withName){return`<h3>${title}</h3>${withName?`<labe
   <label class="hint" for="nPlan">Scheda: in "Schede clienti" su Claude premi <b>Esporta per l'app</b>, poi incolla qui (tieni premuto e Incolla).</label><textarea id="nPlan" placeholder='{"v":1,...}'></textarea><p class="hint" id="nErr" style="color:var(--acc)"></p>
   <div class="acts"><button data-close>Annulla</button><button class="pri" id="nOk">Salva</button></div>`}
 function parsePlan(t){if(!t.trim())return null;const p=JSON.parse(t);if(!p||!Array.isArray(p.days))throw new Error('formato');return p}
-$('#bNew').onclick=()=>modal(planForm('Nuovo cliente','',true),()=>{$('#nOk').onclick=async()=>{const name=$('#nName').value.trim();let plan=null;
-  if(!name){$('#nErr').textContent='Scrivi il nome del cliente.';return}
-  try{plan=parsePlan($('#nPlan').value)}catch(_){$('#nErr').textContent='Il testo incollato non è una scheda valida: rifai "Esporta per l\'app" e incolla di nuovo.';return}
-  if(!plan&&$('#nPlan').value.trim()===''){/* scheda facoltativa */}
-  if(plan&&plan.name&&!name)$('#nName').value=plan.name;
-  const {data:{user}}=await sb.auth.getUser();
-  const r=await sb.from('clients').insert({coach_id:user.id,name,plan,plan_updated_at:plan?new Date().toISOString():null}).select('id').single();
-  if(r.error){$('#nErr').textContent='Errore: '+r.error.message;return}
-  await sb.from('invites').insert({token:randToken(),client_id:r.data.id});closeModal();await loadClients();openClient(r.data.id)}});
+$('#bNew').onclick=()=>modal(`<h3>Nuovo cliente</h3><label class="hint" for="nName">Nome del cliente</label><input id="nName" placeholder="Nome e cognome"><p class="hint" id="nErr" style="color:var(--acc)"></p><div class="acts"><button data-close>Annulla</button><button class="pri" id="nOk">Crea e prepara la scheda</button></div>`,()=>{$('#nName').focus();$('#nOk').onclick=async()=>{const name=$('#nName').value.trim();if(!name){$('#nErr').textContent='Scrivi il nome del cliente.';return}
+  const {data:{user}}=await sb.auth.getUser();const r=await sb.from('clients').insert({coach_id:user.id,name}).select('id').single();if(r.error){$('#nErr').textContent='Errore: '+r.error.message;return}
+  await sb.from('invites').insert({token:randToken(),client_id:r.data.id});location.href='planner.html?c='+r.data.id}});
 $('#bBack').onclick=async()=>{await loadClients();view('list')};
 
 /* ---------- scheda cliente e progressi ---------- */
@@ -153,7 +148,7 @@ async function openClient(id){cur=clients.find(c=>c.id===id);if(!cur)return;view
 function setLink(tok){const link=CFG.site+'?i='+tok;$('#cLink').value=link;$('#bWa').href='https://wa.me/?text='+encodeURIComponent(`Ciao ${cur.name.split(' ')[0]}! Ecco la tua scheda su Midnight Lift: apri il link, segna carichi e ripetizioni a ogni allenamento. ${link}`)}
 function renderPlan(){const days=((cur.plan&&cur.plan.days)||[]).filter(d=>d.items&&d.items.length);
   $('#cPlan').innerHTML=days.map(d=>`<div class="dl"><b>${esc(d.label||DAYS_LONG[d.d])}</b><small>${d.items.map(i=>esc(i.name)+' '+i.sets+'×'+esc(i.reps||'')).join(' · ')}</small></div>`).join('')||'<p class="hint">Nessuna scheda caricata.</p>';
-  $('#bPlan').textContent=days.length?'Aggiorna scheda':'Carica scheda'}
+  $('#bEdit').href='planner.html?c='+cur.id}
 $('#bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#cLink').value);toast('Link copiato')}catch(_){$('#cLink').select();toast('Seleziona e copia il link')}};
 $('#bRegen').onclick=()=>modal(`<h3>Creare un nuovo link?</h3><p class="hint">Il link vecchio smette di funzionare per chi non l'ha ancora aperto. I telefoni già collegati continuano a funzionare, e i dati restano tutti.</p><div class="acts"><button data-close>Annulla</button><button class="pri" id="rgOk">Crea nuovo link</button></div>`,()=>{$('#rgOk').onclick=async()=>{await sb.from('invites').delete().eq('client_id',cur.id);const t=randToken();await sb.from('invites').insert({token:t,client_id:cur.id});setLink(t);closeModal();toast('Nuovo link pronto')}});
 $('#bPlan').onclick=()=>modal(planForm('Aggiorna scheda di '+esc(cur.name),cur.name,false),()=>{$('#nOk').onclick=async()=>{let plan;try{plan=parsePlan($('#nPlan').value)}catch(_){$('#nErr').textContent='Il testo incollato non è una scheda valida: rifai "Esporta per l\'app" e incolla di nuovo.';return}if(!plan){$('#nErr').textContent='Incolla la scheda.';return}

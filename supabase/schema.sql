@@ -151,3 +151,6 @@ create policy sets_coach on public.set_logs for select to authenticated using (p
 -- Per evitare la pausa del progetto gratuito: una funzione leggerissima da chiamare ogni pochi giorni.
 create or replace function public.ping() returns int language sql stable as $$ select 1 $$;
 grant execute on function public.ping() to anon, authenticated;
+
+-- Scheda completa del programma (gruppi, piano dei giorni, ordine), modificata dal coach in planner.html
+alter table public.clients add column if not exists editor jsonb;
