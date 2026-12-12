@@ -155,14 +155,20 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)
 
 /* ---------- avvio: link di invito e accesso ---------- */
 async function boot(){
-  const url=new URL(location.href);const tok=url.searchParams.get('i');
+  // Il codice personale resta nell'indirizzo: così "Aggiungi alla Home" lo porta con sé
+  // (su iPhone l'icona della Home ha una memoria separata da Safari).
+  const url=new URL(location.href);let tok=url.searchParams.get('i');let saved='';
+  try{saved=localStorage.getItem('ml_tok')||''}catch(_){}
+  if(!tok&&saved){tok=saved;url.searchParams.set('i',tok);history.replaceState(null,'',url.pathname+url.search+url.hash)}
   let {data:{session}}=await sb.auth.getSession();
   if(tok){
+    let cid=null;
+    if(session){const r=await sb.rpc('my_client_id');cid=r.data||null}
     try{
       if(!session){const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;session=r.data.session}
-      const r=await sb.rpc('claim_invite',{t:tok});if(r.error)throw r.error;
-      url.searchParams.delete('i');history.replaceState(null,'',url.pathname+url.search+url.hash);
-    }catch(e){console.error(e);$('#noneMsg').textContent='Questo link non è valido o è scaduto. Chiedi al tuo coach di mandartene uno nuovo.';view('none');return}
+      if(!cid||tok!==saved){const r=await sb.rpc('claim_invite',{t:tok});if(r.error)throw r.error}
+      try{localStorage.setItem('ml_tok',tok)}catch(_){}
+    }catch(e){console.error(e);if(!cid){try{localStorage.removeItem('ml_tok')}catch(_){}$('#noneMsg').textContent='Questo link non è valido o è scaduto. Chiedi al tuo coach di mandartene uno nuovo.';view('none');return}}
   }
   if(!session){view('none');return}
   await load();
