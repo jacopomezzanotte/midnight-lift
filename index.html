@@ -8,7 +8,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Midnight Lift">
-<link rel="manifest" href="manifest.webmanifest?v=3">
+<script>
+(function(){var ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);if(ios)return;
+var u=new URL(location.href),t=u.searchParams.get('i');try{t=t||localStorage.getItem('ml_tok')}catch(e){}
+var base=new URL('./',location.href).href,start=base+(t?'?i='+encodeURIComponent(t):'');
+var m={name:'Midnight Lift',short_name:'Midnight Lift',start_url:start,scope:base,display:'standalone',background_color:'#0f0f10',theme_color:'#0f0f10',icons:[{src:base+'icons/icon-192.png',sizes:'192x192',type:'image/png'},{src:base+'icons/icon-512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
+var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'}));document.head.appendChild(l)})();
+</script>
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,7 +32,11 @@ body{padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(76px + var(--s
 .dayc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;min-height:0}
 .dayc h3{font-size:24px}
 .dayc .gr{grid-column:1;color:var(--mute);font-size:14px;font-weight:500}
-.dayc .go{grid-row:1/span 2;grid-column:2;background:var(--acc);color:#fff;border-radius:10px;padding:10px 14px;font-weight:700}
+.dayc{cursor:pointer}.dayc .go{grid-row:1/span 2;grid-column:2;background:var(--acc);border-color:var(--acc);color:#fff;border-radius:10px;padding:10px 16px;font-weight:700}
+.dayc .see{grid-column:1;color:var(--acc);font-size:13px;font-weight:600}
+.pv{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.pv b{display:block;font-size:15px}.pv small{color:var(--mute);font-size:13px;display:block}
+#modBox .pvl{max-height:55vh;overflow:auto;margin:8px 0}
 .dayc.today{border-color:var(--acc)}
 .dayc .done{color:var(--ok);font-size:13px;font-weight:600}
 h2.sec{font-size:22px;margin:18px 0 8px;color:var(--mute)}
@@ -101,7 +111,9 @@ h2.sec{font-size:22px;margin:18px 0 8px;color:var(--mute)}
 <section class="view" id="v-none"><div class="center"><div>
   <h1>Midnight <span style="color:var(--acc)">Lift</span></h1>
   <p class="hint" id="noneMsg">Per vedere la tua scheda apri il link che ti ha mandato il tuo coach.</p>
-  <p class="hint" style="font-size:12px;opacity:.6;margin-top:18px">Versione 3</p>
+  <button class="pri" id="pasteLink" style="margin-top:14px">Incolla il link del coach</button>
+  <p class="hint" style="font-size:13px">Copia il link dal messaggio del coach (tienilo premuto → Copia), poi tocca il tasto qui sopra.</p>
+  <p class="hint" style="font-size:12px;opacity:.6;margin-top:18px">Versione 4</p>
 </div></div></section>
 
 <section class="view" id="v-home">
@@ -199,13 +211,15 @@ function renderHome(){
   const today=(new Date().getDay()+6)%7;const weekStart=new Date();weekStart.setHours(0,0,0,0);weekStart.setDate(weekStart.getDate()-today);
   const doneThisWeek=new Set(sessions.filter(s=>new Date(s.started_at)>=weekStart).map(s=>s.day));
   $('#days').innerHTML=planDays().map(d=>{const groups=[...new Set(d.items.map(i=>i.group).filter(Boolean))];const sets=d.items.reduce((a,i)=>a+(+i.sets||0),0);
-    return`<button class="dayc${d.d===today?' today':''}" data-start="${d.d}"><h3>${esc(d.label||DAYS_LONG[d.d])}${d.d===today?' · oggi':''}</h3><span class="go">Inizia</span><span class="gr">${d.items.length} esercizi · ${sets} serie${groups.length?' · '+esc(groups.slice(0,4).join(', '))+(groups.length>4?'…':''):''}${doneThisWeek.has(d.d)?' <span class="done">✓ fatto questa settimana</span>':''}</span></button>`}).join('')||'<p class="hint">Nessun giorno in scheda per ora.</p>';
+    return`<div class="dayc${d.d===today?' today':''}" data-view="${d.d}" role="button" tabindex="0" aria-label="Vedi ${esc(d.label||DAYS_LONG[d.d])}"><h3>${esc(d.label||DAYS_LONG[d.d])}${d.d===today?' · oggi':''}</h3><button class="go" data-start="${d.d}">Inizia</button><span class="gr">${d.items.length} esercizi · ${sets} serie${groups.length?' · '+esc(groups.slice(0,4).join(', '))+(groups.length>4?'…':''):''}${doneThisWeek.has(d.d)?' <span class="done">✓ fatto questa settimana</span>':''}</span><span class="see">Vedi gli esercizi ›</span></div>`}).join('')||'<p class="hint">Nessun giorno in scheda per ora.</p>';
   renderA2H();$('#recent').innerHTML=sessions.slice(0,5).map(sessRow).join('')||'<p class="hint">Ancora nessun allenamento: inizia dal giorno di oggi.</p>';
 }
 function sessStats(s){const ls=logs.filter(l=>l.session_id===s.id);return{sets:ls.length,vol:ls.reduce((a,l)=>a+(+l.kg||0)*(+l.reps||0),0),dur:s.finished_at?(new Date(s.finished_at)-new Date(s.started_at))/1000:0}}
 function sessRow(s){const st=sessStats(s);return`<button class="sess" data-sess="${s.id}"><span><b>${esc(s.day_label||'Allenamento')}</b><small>${fmtDate(s.started_at)}${st.dur?' · '+fmtDur(st.dur):''}</small></span><span style="text-align:right"><b>${st.sets} serie</b><small>${fmtKg(st.vol)} kg</small></span></button>`}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-start]');if(b){startWorkout(+b.dataset.start);return}const s=e.target.closest('[data-sess]');if(s)showSession(s.dataset.sess)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-start]');if(b){closeModal();startWorkout(+b.dataset.start);return}const v=e.target.closest('[data-view]');if(v){previewDay(+v.dataset.view);return}const s=e.target.closest('[data-sess]');if(s)showSession(s.dataset.sess)});
 
+function previewDay(d){const day=planDays().find(x=>x.d===d);if(!day)return;const last=lastByEx();
+  modal(`<h3>${esc(day.label||DAYS_LONG[d])}</h3><p class="hint">${day.items.length} esercizi · ${day.items.reduce((a,i)=>a+(+i.sets||0),0)} serie</p><div class="pvl">${day.items.map(it=>{const p=last[it.id]||[];return`<div class="pv">${thumb(it.fx)}<div><b>${esc(it.name)}</b><small>${it.sets} × ${esc(it.reps||'–')}${it.rest&&it.rest!=='—'?' · recupero '+esc(it.rest):''}</small>${p.length?`<small>Volta scorsa: ${p.map(x=>fmtKg(+x.kg)+'×'+x.reps).join(' · ')}</small>`:''}</div></div>`}).join('')}</div><div class="acts"><button data-close>Chiudi</button><button class="pri" data-start="${d}">Inizia allenamento</button></div>`)}
 /* ---------- allenamento ---------- */
 function startWorkout(d){const day=planDays().find(x=>x.d===d);if(!day)return;const last=lastByEx();
   W={cid:client.id,d,label:day.label||DAYS_LONG[d],started:Date.now(),ex:day.items.map(it=>{const prev=last[it.id]||[];const n=Math.max(1,+it.sets||1);
@@ -218,7 +232,7 @@ const saveDraft=()=>{try{localStorage.setItem('draft',JSON.stringify(W))}catch(_
 const loadDraft=()=>{try{return JSON.parse(localStorage.getItem('draft')||'null')}catch(_){return null}};
 function renderWork(){
   $('#wList').innerHTML=W.ex.map((x,i)=>`<div class="ex" data-x="${i}">
-    <div class="exh">${thumb(x.fx)}<div><h3>${esc(x.name)}</h3><div class="meta">${x.sets.length} × ${esc(x.reps||'–')}${x.rest?' · recupero '+esc(x.rest):''}</div>${x.pair?`<div class="pair">Subito dopo: ${esc((W.ex.find(y=>y.id===x.pair)||{}).name||'')}</div>`:''}</div></div>
+    <div class="exh">${thumb(x.fx)}<div><h3>${esc(x.name)}</h3><div class="meta">${x.sets.length} × ${esc(x.reps||'–')}${x.rest&&x.rest!=='—'?' · recupero '+esc(x.rest):''}</div>${x.pair?`<div class="pair">Subito dopo: ${esc((W.ex.find(y=>y.id===x.pair)||{}).name||'')}</div>`:''}</div></div>
     <div class="sets"><div class="sh"><span>#</span><span>Prima</span><span>kg</span><span>Rip.</span><span></span></div>
     ${x.sets.map((s,j)=>`<div class="st${s.done?' done':''}" data-s="${j}"><span class="n">${j+1}</span><span class="prev">${x.prev[j]?fmtKg(x.prev[j].kg)+'×'+x.prev[j].reps:'—'}</span>
       <div class="stp"><button data-k="kg" data-d="-2.5" aria-label="meno 2,5 kg">−</button><input inputmode="decimal" data-in="kg" value="${s.kg===''?'':String(s.kg).replace('.',',')}" aria-label="Chili serie ${j+1}"><button data-k="kg" data-d="2.5" aria-label="più 2,5 kg">+</button></div>
@@ -232,7 +246,7 @@ $('#wList').addEventListener('click',e=>{const exEl=e.target.closest('[data-x]')
   const st=e.target.closest('[data-s]');if(!st)return;const s=x.sets[+st.dataset.s];
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.k){const k=b.dataset.k,d=+b.dataset.d;let v=(+s[k]||0)+d;if(k==='kg')v=Math.max(0,Math.round(v*4)/4);else v=Math.max(0,Math.round(v));s[k]=v;st.querySelector(`[data-in="${k}"]`).value=String(v).replace('.',',');saveDraft();return}
-  if(b.hasAttribute('data-ck')){if(!s.done&&(!(+s.reps>0))){toast('Inserisci le ripetizioni');return}s.done=!s.done;st.classList.toggle('done',s.done);saveDraft();if(s.done){navigator.vibrate&&navigator.vibrate(30);const nextPair=x.pair&&W.ex.find(y=>y.id===x.pair);startRest(nextPair||!x.rest?0:parseRest(x.rest))}}
+  if(b.hasAttribute('data-ck')){if(!s.done&&(!(+s.reps>0))){toast('Inserisci le ripetizioni');return}s.done=!s.done;st.classList.toggle('done',s.done);saveDraft();if(s.done){navigator.vibrate&&navigator.vibrate(30);const nextPair=x.pair&&W.ex.find(y=>y.id===x.pair);startRest(nextPair||!x.rest||x.rest==='—'?0:parseRest(x.rest))}}
 });
 $('#wList').addEventListener('input',e=>{const inp=e.target.closest('[data-in]');if(!inp)return;const x=W.ex[+inp.closest('[data-x]').dataset.x],s=x.sets[+inp.closest('[data-s]').dataset.s];const v=inp.value.replace(',','.');s[inp.dataset.in]=v===''?'':+v;saveDraft()});
 function startRest(sec){stopRest();if(!sec)return;restEnd=Date.now()+sec*1000;$('#rest').classList.add('on');tickRest();restI=setInterval(tickRest,250)}
@@ -243,7 +257,7 @@ $('#wBack').onclick=()=>{toast('Allenamento in pausa: lo ritrovi quando riapri')
 function showResume(){if(!W)return;$('#recent').insertAdjacentHTML('beforebegin','');const btn=document.createElement('button');btn.className='pri';btn.style.cssText='width:100%;margin:6px 0 10px';btn.textContent=`Riprendi: ${W.label}`;btn.onclick=()=>{btn.remove();openWorkout()};$('#days').before(btn)}
 $('#wCancel').onclick=()=>modal(`<h3>Annullare l'allenamento?</h3><p class="hint">Le serie segnate oggi non verranno salvate.</p><div class="acts"><button data-close>No</button><button class="pri" id="cancelYes">Sì, annulla</button></div>`,()=>{$('#cancelYes').onclick=()=>{closeModal();closeWorkout()}});
 $('#wFinish').onclick=async()=>{const done=W.ex.flatMap(x=>x.sets.filter(s=>s.done&&+s.reps>0).map(s=>({x,s})));
-  if(!done.length){modal(`<h3>Nessuna serie segnata</h3><p class="hint">Tocca ✓ accanto a ogni serie che hai fatto, poi premi Fine.</p><div class="acts"><button class="pri" data-close>Ok</button></div>`);return}
+  if(!done.length){modal(`<h3>Nessuna serie segnata</h3><p class="hint">Non hai spuntato nessuna serie. Vuoi scartare questa sessione? Non verrà salvato nulla.</p><div class="acts"><button data-close>Torna all'allenamento</button><button class="pri" id="discardYes">Scarta sessione</button></div>`,()=>{$('#discardYes').onclick=()=>{closeModal();closeWorkout();toast('Sessione scartata')}});return}
   $('#wFinish').disabled=true;
   try{
     const ins=await sb.from('sessions').insert({client_id:client.id,day:W.d,day_label:W.label,started_at:new Date(W.started).toISOString(),finished_at:new Date().toISOString()}).select('id').single();if(ins.error)throw ins.error;
@@ -298,11 +312,14 @@ function a2hGuide(p){const ios=`<ol class="steps">
   <li><span>Conferma con <b>Aggiungi</b> o <b>Installa</b>. L'icona con la luna compare nella Home.</span></li></ol>`;
   modal(`<h3>Aggiungi alla Home</h3><div class="ptabs"><button data-p="ios" aria-pressed="${p==='ios'}">iPhone</button><button data-p="and" aria-pressed="${p==='and'}">Android</button></div>${p==='ios'?ios:and}<p class="hint">Da quel momento apri Midnight Lift dall'icona: resti sempre collegato alla tua scheda.</p><div class="acts"><button class="pri" data-close>Ho capito</button></div>`,()=>{$$('#modBox [data-p]').forEach(b=>b.onclick=()=>a2hGuide(b.dataset.p))})}
 
+$('#pasteLink').onclick=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(_){}
+  const m=(t||'').match(/[?&]i=([A-Za-z0-9_-]+)/);if(!m){toast('Non trovo il link: copialo dal messaggio del coach e riprova');return}
+  const u=new URL(location.href);u.searchParams.set('i',m[1]);location.replace(u.pathname+u.search)};
 /* ---------- finestre ---------- */
 function modal(html,after){$('#modBox').innerHTML=html;$('#mod').classList.add('on');after&&after();const f=$('#modBox button');f&&f.focus()}
 function closeModal(){$('#mod').classList.remove('on')}
 $('#mod').addEventListener('click',e=>{if(e.target.id==='mod'||e.target.closest('[data-close]'))closeModal()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();const v=e.target.closest&&e.target.closest('[data-view]');if(v&&(e.key==='Enter'||e.key===' ')&&e.target===v){e.preventDefault();previewDay(+v.dataset.view)}});
 
 boot().catch(e=>{console.error(e);$('#noneMsg').textContent='Qualcosa non va con la connessione. Riprova tra poco.';view('none')});
 }
