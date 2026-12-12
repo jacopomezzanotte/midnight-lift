@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Coach · Schede clienti</title>
+<title>Coach · Midnight Lift</title>
 <meta name="theme-color" content="#0f0f10">
 <meta name="robots" content="noindex">
 <link rel="icon" href="icons/icon-192.png">
@@ -41,7 +41,7 @@ header h1{font-size:30px}header h1 b{color:var(--acc)}
 </head>
 <body>
 <div class="wrap">
-<header><h1>Schede <b>clienti</b> · coach</h1><span class="sp"></span><button class="ghost" id="bOut" hidden>Esci</button></header>
+<header><h1>Midnight <b>Lift</b> · coach</h1><span class="sp"></span><button class="ghost" id="bOut" hidden>Esci</button></header>
 
 <section class="view on" id="v-load"><p class="hint">Caricamento…</p></section>
 
@@ -150,7 +150,7 @@ async function openClient(id){cur=clients.find(c=>c.id===id);if(!cur)return;view
     return{n:arr[0].exercise_name,html:`<div class="exr">${thumb(fxOf[eid])}<div><b>${esc(arr[0].exercise_name)}</b><small class="hint">Ultima serie migliore: ${fmtKg(+last.top.kg)} kg × ${last.top.reps} · ${ser.length} sedute</small>${sparkline(ser.map(x=>x.best))}</div><div class="val">${fmtKg(last.best)} kg<small>massimale stimato</small>${ser.length>1?`<small class="${diff>=0?'up':''}">${diff>=0?'+':''}${fmtKg(diff)} kg dall'inizio</small>`:''}</div></div>`}}).sort((a,b)=>a.n.localeCompare(b.n)).map(x=>x.html).join('')||'<p class="hint">Quando il cliente segna i primi allenamenti, qui vedi come migliorano i carichi.</p>';
   $('#cSes').innerHTML=ses.slice(0,30).map(x=>{const ls=logs.filter(y=>y.session_id===x.id);const by={};ls.forEach(y=>(by[y.exercise_name]=by[y.exercise_name]||[]).push(y));
     return`<details class="ses"><summary><b style="display:inline">${esc(x.day_label||'Allenamento')}</b> <small>· ${fmtDate(x.started_at)} · ${ls.length} serie · ${fmtKg(vol(ls))} kg</small></summary>${Object.entries(by).map(([n,a])=>`<div style="margin:6px 0 0"><b style="font-size:15px">${esc(n)}</b><div class="hint">${a.sort((p,q)=>p.set_index-q.set_index).map(y=>`${fmtKg(+y.kg)} × ${y.reps}`).join(' · ')}</div></div>`).join('')}</details>`}).join('')||'<p class="hint">Ancora nessun allenamento registrato.</p>'}
-function setLink(tok){const link=CFG.site+'?i='+tok;$('#cLink').value=link;$('#bWa').href='https://wa.me/?text='+encodeURIComponent(`Ciao ${cur.name.split(' ')[0]}! Ecco la tua scheda: apri il link, segna carichi e ripetizioni a ogni allenamento. ${link}`)}
+function setLink(tok){const link=CFG.site+'?i='+tok;$('#cLink').value=link;$('#bWa').href='https://wa.me/?text='+encodeURIComponent(`Ciao ${cur.name.split(' ')[0]}! Ecco la tua scheda su Midnight Lift: apri il link, segna carichi e ripetizioni a ogni allenamento. ${link}`)}
 function renderPlan(){const days=((cur.plan&&cur.plan.days)||[]).filter(d=>d.items&&d.items.length);
   $('#cPlan').innerHTML=days.map(d=>`<div class="dl"><b>${esc(d.label||DAYS_LONG[d.d])}</b><small>${d.items.map(i=>esc(i.name)+' '+i.sets+'×'+esc(i.reps||'')).join(' · ')}</small></div>`).join('')||'<p class="hint">Nessuna scheda caricata.</p>';
   $('#bPlan').textContent=days.length?'Aggiorna scheda':'Carica scheda'}
