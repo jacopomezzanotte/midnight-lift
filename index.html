@@ -70,7 +70,7 @@ h2.sec{font-size:22px;margin:18px 0 8px;color:var(--mute)}
 /* progress */
 .pg{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .pg b{display:block;font-size:16px}
-.pg small{color:var(--mute)}
+.pg small{color:var(--mute);display:block}.pg .spark{display:block;margin-top:6px}
 .pg .val{text-align:right;font:700 20px 'Barlow Condensed',sans-serif}
 .pg .val small{display:block;font:500 12px Barlow,sans-serif}
 .up{color:var(--ok)}
@@ -247,7 +247,7 @@ function exSeries(id){const bySess={};logs.filter(l=>l.exercise_id===id).forEach
 function renderProg(){const items=[];const seen=new Set();planDays().forEach(d=>d.items.forEach(i=>{if(!seen.has(i.id)){seen.add(i.id);items.push(i)}}));
   $('#prog').innerHTML=items.map(i=>{const ser=exSeries(i.id);if(!ser.length)return`<div class="pg">${thumb(i.fx)}<div><b>${esc(i.name)}</b><small>Ancora nessuna serie</small></div><div></div></div>`;
     const last=ser[ser.length-1],first=ser[0];const diff=last.best-first.best;
-    return`<div class="pg">${thumb(i.fx)}<div><b>${esc(i.name)}</b><small>Ultima: ${fmtKg(+last.top.kg)} kg × ${last.top.reps} · ${ser.length} volte</small>${sparkline(ser.map(s=>s.best))}</div><div class="val">${fmtKg(last.best)}<small>massimale stimato</small>${ser.length>1?`<small class="${diff>=0?'up':''}">${diff>=0?'+':''}${fmtKg(diff)} kg</small>`:''}</div></div>`}).join('')||'<p class="hint">Nessun esercizio in scheda.</p>'}
+    return`<div class="pg">${thumb(i.fx)}<div><b>${esc(i.name)}</b><small>Ultima: ${fmtKg(+last.top.kg)} kg × ${last.top.reps}</small>${sparkline(ser.map(s=>s.best))}</div><div class="val">${fmtKg(last.best)}<small>massimale stimato</small>${ser.length>1?`<small class="${diff>=0?'up':''}">${diff>=0?'+':''}${fmtKg(diff)} kg</small>`:''}</div></div>`}).join('')||'<p class="hint">Nessun esercizio in scheda.</p>'}
 function showSession(id){const s=sessions.find(x=>x.id===id);if(!s)return;const ls=logs.filter(l=>l.session_id===id);const by={};ls.forEach(l=>(by[l.exercise_name]=by[l.exercise_name]||[]).push(l));
   modal(`<h3>${esc(s.day_label||'Allenamento')}</h3><p class="hint">${fmtDate(s.started_at)}</p>${Object.entries(by).map(([n,a])=>`<div><b>${esc(n)}</b><div class="hint">${a.sort((x,y)=>x.set_index-y.set_index).map(l=>`${fmtKg(+l.kg)} × ${l.reps}`).join(' · ')}</div></div>`).join('')}<div class="acts"><button class="pri" data-close>Chiudi</button></div>`)}
 function bigPhoto(x){modal(`${thumb(x.fx,true)}<h3>${esc(x.name)}</h3><div class="acts"><button class="pri" data-close>Chiudi</button></div>`)}
