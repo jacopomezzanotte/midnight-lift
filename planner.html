@@ -495,6 +495,72 @@ function solveC(c){const k=JSON.stringify([c.days,c.cap,c.minRest,c.notAfter,c.s
 let memoC=null;
 function mut(fn,structural=true){snapshot();fn(cur());touch(structural)}
 
+/* ---------- scheda automatica dal questionario ---------- */
+const QG={
+  'Quadricipiti':{big:1,m:['Pendulum Squat (Macchina)','Squat (Multipower)','Leg press','Squat (bilanciere)','Squat bulgaro','Goblet squat','Affondi (manubri)'],i:['Leg Extension (Macchina)','Leg Extensions Gamba Singola']},
+  'Femorali':{big:1,m:['Stacco da Terra Rumeno (Bilanciere)'],i:['Leg Curl Seduto (Macchina)','Leg Curl Sdraiato (Macchina)','Leg Curl in Piedi']},
+  'Glutei':{big:1,m:['Hip Thrust (macchina)','Squat bulgaro','Affondi (manubri)'],i:[]},
+  'Petto':{big:1,m:['Panca Inclinata (Macchina)','Chest press (macchina)','Panca inclinata (manubri)','Panca piana (manubri)','Panca piana (bilanciere)','Dip alle parallele'],i:['Croci (Macchina)','Croci ai cavi','Croci (manubri)']},
+  'Dorsali':{big:1,m:['Lat Pulldown (Macchina)','Trazioni','Lat Pulldown Braccio Singolo'],i:['Pullover al cavo']},
+  'Schiena':{big:1,m:['Rematore Seduto (Macchina)','Rematore Alto Convergente (Macchina)','Rematore (manubrio)','Rematore Inclinato (Bilanciere)'],i:[]},
+  'Deltoide anteriore':{m:['Seated Shoulder Press (Machine)','Lento in Avanti (Manubrio)','Military press'],i:[]},
+  'Deltoide laterale':{m:[],i:['Alzate Laterali (Cavo)','Aperture Laterali (Macchina)','Aperture Laterali (Manubrio)']},
+  'Deltoide posteriore':{m:[],i:['Croci Inverse Deltoide Posteriore (Macchina)','Face pull','Croci Inverse Braccio Singolo (Cavo)']},
+  'Bicipiti':{m:[],i:['Curl Bicipiti (Macchina)','Curl (manubri)','Bicipiti Martello (Cavo)','Preacher Curl (Manubrio)']},
+  'Tricipiti':{m:[],i:['Pushdown Tricipiti a Braccio Singolo (Cavo)','Estensione Tricipiti Sopra la Testa (Cavo)','French press','Dip tricipiti']},
+  'Polpacci':{m:[],i:['Calf Raise in Piedi (Macchina)','Calf Raise Seduto','Estensione Polpacci (Macchina)']},
+  'Addome':{m:[],i:['Crunch ai cavi','Crunch Declinato (Con Peso Aggiunto)','Sollevamento gambe alla sbarra']},
+  'Adduttori':{m:[],i:['Adduzione Anche (Macchina)']},
+  'Abduttori':{m:[],i:['Abduzione Anche (Macchina)']},
+  'Trapezi':{m:[],i:['Scrollata di Spalle (Bilanciere)','Scrollate (manubri)']}
+};
+const Q2G={'Glutei':['Glutei'],'Quadricipiti':['Quadricipiti'],'Femorali':['Femorali'],'Petto':['Petto'],'Dorsali':['Dorsali','Schiena'],'Spalle':['Deltoide laterale','Deltoide posteriore','Deltoide anteriore'],'Bicipiti':['Bicipiti'],'Tricipiti':['Tricipiti'],'Polpacci':['Polpacci'],'Addome':['Addome'],'Adduttori/abduttori':['Adduttori','Abduttori'],'Trapezi':['Trapezi']};
+const Q_BAN={'Squat con bilanciere':/^Squat \(bilanciere\)|Front squat/,'Stacco da terra':/Stacco/,'Panca piana con bilanciere':/Panca piana \(bilanciere\)/,'Lento avanti (spinte sopra la testa)':/Lento|Military|Arnold|Shoulder Press/,'Affondi':/Affondi|bulgaro/,'Trazioni alla sbarra':/Trazioni/,'Dip alle parallele':/Dip/,'Leg press':/Leg press/,'Hip thrust':/Hip Thrust/i,'Rematore con bilanciere':/Rematore Inclinato \(Bilanciere\)|T Bar/};
+const Q_INJ={'Spalla':/Lento|Military|Arnold|Shoulder Press|Dip|Panca piana \(bilanciere\)|Tirate|Alzate frontali/,'Gomito':/French|Dip|JM Press|presa stretta/,'Polso':/Curl \(bilanciere\)|Panca piana \(bilanciere\)/,'Collo':/Scrollat/,'Schiena alta':/Military|Scrollat/,'Schiena bassa':/Stacco|Squat \(bilanciere\)|Front squat|Rematore Inclinato|T Bar|Military/,'Anca':/Squat \(bilanciere\)|Affondi|bulgaro/,'Ginocchio':/Squat \(bilanciere\)|Front squat|Affondi|bulgaro|Pendulum|Gamba Singola/,'Caviglia':/Calf Raise in Piedi|Affondi|bulgaro/};
+const Q_MULTI=/Squat|Press|press|Panca|Rematore|Stacco|Trazioni|Pulldown|Hip Thrust|Affondi|Dip|Lento|Military|bulgaro/;
+function schedaFromQ(a,base){
+  a=a||{};const DN=['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato','Domenica'];
+  const exp=['Non mi sono mai allenato','Meno di 6 mesi','6-12 mesi','1-3 anni','Più di 3 anni'].indexOf(a.esperienza);const lv=exp<0?2:exp;
+  // giorni: quanti ne vuole, scelti tra quelli disponibili e il più distanziati possibile
+  let N=parseInt(a.gg_ora)||3;let av=(a.giorni||[]).map(d=>DN.indexOf(d)).filter(d=>d>=0);if(!av.length)av=[0,1,2,3,4,5,6];av.sort((x,y)=>x-y);N=Math.min(N,av.length);
+  let best=null,bs=1e9;const comb=(s,k,acc)=>{if(acc.length===N){const v=acc;let sc=0;for(let x=0;x<v.length;x++){const g=((v[(x+1)%v.length]-v[x]+7)%7)||7;sc+=g===1?10:0;sc+=Math.abs(g-7/N)}if(sc<bs){bs=sc;best=v.slice()}return}for(let j=s;j<av.length;j++){acc.push(av[j]);comb(j+1,k,acc);acc.pop()}};comb(0,N,[]);
+  const days=[0,1,2,3,4,5,6].map(d=>(best||[]).includes(d));
+  const cap={'45 minuti':12,'60 minuti':16,'75 minuti':20,'90 minuti o più':24}[a.durata]||16;
+  // esercizi da evitare
+  const bans=[];(a.evita||[]).forEach(e=>{if(Q_BAN[e])bans.push(Q_BAN[e])});
+  const st=a.inf_stato||{};(a.infortuni||[]).forEach(z=>{if(Q_INJ[z]&&st[z]!=='Guarito, ma faccio attenzione')bans.push(Q_INJ[z])});
+  if(['Non li ho mai fatti','Da migliorare'].includes(a.tecnica)||lv<=1)bans.push(/\((B|b)ilanciere\)|Trazioni|Front squat|Military|Dip alle/);
+  const ok=n=>!bans.some(r=>r.test(n));
+  // ripetizioni e recupero
+  const repsMain={'4-6 (pesante)':'4-6','6-10':'6-10','8-12':'8-12','12-15 o più':'12-15'}[a.reps]||({'Diventare più forte':'4-6','Aumentare la massa muscolare':'6-10','Dimagrire / definirmi':'10-12','Tonificare e rimodellare':'10-12','Stare bene e in salute':'10-12'}[a.obiettivo]||'8-12');
+  const repsIso=['4-6','6-10'].includes(repsMain)?'10-15':repsMain==='8-12'?'10-15':'12-15';
+  const restMain={'Meno di 1 minuto':"1'30\"",'1-2 minuti':"2'",'2-3 minuti':"2'30\"",'Più di 3 minuti':"3'"}[a.recupero]||(repsMain==='4-6'?"3'":"2'");
+  const restIso="1'30\"";
+  // gruppi: base + richiesti
+  const focus=new Set();(a.focus||[]).forEach(q=>(Q2G[q]||[]).forEach(g=>focus.add(g)));
+  const less=new Set();(a.meno||[]).forEach(q=>(Q2G[q]||[]).forEach(g=>less.add(g)));
+  let names=['Glutei','Quadricipiti','Femorali','Petto','Dorsali','Schiena','Deltoide laterale','Deltoide posteriore','Bicipiti','Tricipiti','Polpacci','Addome'];
+  ['Deltoide anteriore','Adduttori','Abduttori','Trapezi'].forEach(g=>{if(focus.has(g))names.push(g)});
+  if(focus.has('Glutei')&&!names.includes('Abduttori'))names.push('Abduttori');
+  const baseBig=[5,7,9,11,13][lv],baseSmall=[3,4,6,7,8][lv];
+  let groups=names.map(n=>{const s=QG[n];let w=s.big?baseBig:baseSmall;if(n==='Dorsali'||n==='Schiena')w=Math.round(w*0.7);if(focus.has(n))w=Math.round(w*1.5)+1;if(less.has(n))w=Math.max(2,Math.round(w*0.5));return{n,s,w}});
+  // se il tempo è poco, meglio meno gruppi piccoli che tante serie singole
+  const DROP=['Trapezi','Polpacci','Bicipiti','Tricipiti','Addome','Deltoide posteriore','Schiena'];for(const n of DROP){if(groups.length*4<=cap*N)break;const g=groups.find(x=>x.n===n&&!focus.has(n));if(g){if(n==='Schiena'){const d=groups.find(x=>x.n==='Dorsali');if(d)d.w+=g.w}groups=groups.filter(x=>x!==g)}}
+  // non superare il tempo disponibile
+  const tot=()=>groups.reduce((x,g)=>x+g.w,0);const max=cap*N;let guard=0;
+  while(tot()>max&&guard++<400){const c2=groups.filter(g=>!focus.has(g.n)&&g.w>2).sort((x,y)=>y.w-x.w)[0]||groups.filter(g=>g.w>2).sort((x,y)=>y.w-x.w)[0];if(!c2)break;c2.w--}
+    const out=groups.map(({n,s,w})=>{const fr=Math.max(1,Math.min(N,3,Math.floor(w/3)||1));
+    const nEx=w>=9?3:w>=5?2:1;const pickM=s.m.filter(ok),pickI=s.i.filter(ok);const pick=[];
+    if(pickM.length)pick.push(pickM[0]);if(pickI.length)pick.push(pickI[0]);if(pickM.length>1)pick.push(pickM[1]);if(pickI.length>1)pick.push(pickI[1]);
+    const chosen=pick.slice(0,nEx);if(!chosen.length)chosen.push('');
+    const per=chosen.map((_,k)=>Math.floor(w/chosen.length)+(k<w%chosen.length?1:0));
+    const ex=chosen.map((name,k)=>{const L=LIBRARY.find(x=>x[0]===name);const multi=!!name&&Q_MULTI.test(name);return{id:rid(),name,fx:L?L[2]:undefined,sets:per[k],freq:Math.max(1,Math.min(fr,Math.floor(per[k]/2)||1)),reps:multi?repsMain:repsIso,rest:multi?restMain:restIso,multi,pair:''}}).filter(e=>e.sets>0);
+    return{id:rid(),name:n,freq:fr,region:'auto',ex}}).filter(g=>g.ex.length);
+  const inj=(a.infortuni||[]).map(z=>z+(st[z]?' ('+st[z].toLowerCase()+')':'')).join(', ');
+  const notes='Dal questionario: '+[a.obiettivo,a.esperienza&&('esperienza '+a.esperienza.toLowerCase()),inj&&('infortuni: '+inj),a.cardio&&a.cardio!=='No'&&('cardio '+a.cardio.toLowerCase()),a.attrezzi&&a.attrezzi!=='Palestra completa'&&('si allena: '+a.attrezzi.toLowerCase())].filter(Boolean).join(' · ');
+  return Object.assign({},base||{},{notes,days,cap,minRest:1,notAfter:[],same:[],groups:out,reqs:[],manual:{},dayPlan:{},fromQ:new Date().toISOString()});
+}
+
 /* ---------- storage ---------- */
 async function flush(){if(store.mode==='pending')return;for(const id of [...dirty]){const c=clients.find(x=>x.id===id);dirty.delete(id);if(!c||c.demo)continue;await writeOne(c)}}
 const isUuid=x=>/^[0-9a-f]{8}-[0-9a-f]{4}-/.test(x||'');
@@ -513,6 +579,12 @@ async function writeOne(c){
 function saveLocal(){try{localStorage.setItem('schede-clienti',JSON.stringify(clients.filter(c=>!c.demo)));status('Salvato solo in questo browser')}catch(e){status('Non riesco a salvare in questo browser')}}
 function adopt(list){const keep=clients.filter(c=>!c.demo&&!list.some(l=>l.id===c.id));const all=[...list,...keep];if(all.length){const wasDemo=cur().demo;clients=all;if(wasDemo||!clients.some(c=>c.id===curId)){curId=clients[0].id;hist=[]}keep.forEach(c=>dirty.add(c.id))}renderAll();flush()}
 function loadLocal(){let list=[];try{list=JSON.parse(localStorage.getItem('schede-clienti')||'[]')}catch(e){}status('Salvato solo in questo browser');adopt(list)}
+async function applyQ(id){
+  const r=await SB.from('questionnaires').select('answers,submitted_at').eq('client_id',id).not('submitted_at','is',null).order('submitted_at',{ascending:false}).limit(1);
+  const q=r.data&&r.data[0];if(!q){status('Questionario non ancora compilato');return}
+  const c=clients.find(x=>x.id===id);if(!c)return;
+  const go=()=>{mut(cc=>{const g=schedaFromQ(q.answers,{});for(const k of ['notes','days','cap','minRest','notAfter','same','groups','reqs','manual','dayPlan','fromQ'])cc[k]=g[k]});history.replaceState(null,'',location.pathname+'?c='+id);status('Scheda creata dal questionario · controllala e modifica quello che vuoi')};
+  if(c.groups&&c.groups.length)ask('Sostituire la scheda attuale?',`${c.name} ha già una scheda. La sostituisco con quella creata dal questionario? Puoi sempre premere Annulla per tornare indietro.`,null,go);else go()}
 async function initStore(){
   try{
     const {data:{session}}=await SB.auth.getSession();
@@ -524,6 +596,7 @@ async function initStore(){
     const want=new URLSearchParams(location.search).get('c');
     status(list.length?'Salvato':'Pronto');adopt(list);
     if(want&&clients.some(c=>c.id===want)){curId=want;hist=[];renderAll()}
+    if(want&&new URLSearchParams(location.search).get('q')==='1')applyQ(want);
   }catch(e){console.error(e);status('Non riesco a leggere i clienti: ricarica la pagina')}
 }
 

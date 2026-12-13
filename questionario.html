@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Questionario · Midnight Lift</title>
+<meta name="theme-color" content="#0f0f10">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<style>
+body{padding:env(safe-area-inset-top,0px) 0 calc(110px + var(--safe-b))}
+.bar{position:sticky;top:0;background:var(--bg);z-index:5;padding:14px 0 10px}
+.bar .row{display:flex;align-items:center;gap:10px}
+.bar h1{font-size:22px}.bar h1 b{color:var(--acc)}
+.prog{height:6px;border-radius:3px;background:var(--card2);overflow:hidden;margin-top:10px}
+.prog i{display:block;height:100%;background:var(--acc);width:0;transition:width .25s}
+.sec{color:var(--acc);font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin:18px 0 6px}
+.qq{font:700 30px/1.08 'Barlow Condensed',sans-serif;margin:0 0 6px}
+.hh{color:var(--mute);margin:0 0 14px;font-size:15px}
+.opts{display:grid;gap:10px;margin-top:14px}
+.opt{display:flex;align-items:center;gap:12px;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;min-height:56px;font-size:17px;font-weight:500;width:100%}
+.opt .ck{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:14px;color:transparent}
+.opt.many .ck{border-radius:7px}
+.opt[aria-pressed=true]{border-color:var(--acc);background:#ff5a3d1f}
+.opt[aria-pressed=true] .ck{background:var(--acc);border-color:var(--acc);color:#fff}
+.opts.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.per{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
+.per b{display:block;margin-bottom:8px;font-size:17px}
+.per .opts{margin-top:0;gap:8px}.per .opt{min-height:46px;padding:10px 12px;font-size:15px}
+textarea{min-height:140px;font-size:17px}
+.foot{position:fixed;left:0;right:0;bottom:0;background:#141416f2;backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:12px 16px calc(12px + var(--safe-b));z-index:6}
+.foot .wrap{display:flex;gap:10px}
+.foot button{flex:1;min-height:52px;font-size:17px}
+.foot .back{flex:0 0 auto;min-width:56px}
+.center{min-height:70vh;display:grid;place-items:center;text-align:center}
+.center h2{font:700 40px/1.05 'Barlow Condensed',sans-serif;margin-bottom:10px}
+.center p{color:var(--mute);font-size:17px;max-width:420px;margin:0 auto 10px}
+.moon{font-size:56px;margin-bottom:6px}
+.cnt{color:var(--mute);font-size:13px;margin-left:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar"><div class="row"><h1>Midnight <b>Lift</b></h1><span class="cnt" id="cnt"></span></div><div class="prog"><i id="pg"></i></div></div>
+  <main id="main"><div class="center"><p>Caricamento…</p></div></main>
+</div>
+<div class="foot" id="foot" hidden><div class="wrap"><button class="back" id="bBack" aria-label="Indietro">‹</button><button class="pri" id="bNext">Avanti</button></div></div>
+
+<script src="js/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/questions.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sb=supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:false}});
+const tok=new URLSearchParams(location.search).get('q')||'';
+const KEY='mlq_'+tok;
+let A={},i=-1,name='';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({A,i}))}catch(_){}};
+// domande visibili (quella sullo stato degli infortuni solo se ce ne sono)
+const list=()=>QUESTIONS.filter(q=>q.t!=='per'||((A[q.of]||[]).length));
+function answered(q){const v=A[q.k];if(q.opt)return true;if(q.t==='one')return !!v;if(q.t==='many')return Array.isArray(v)&&v.length>=(q.min||1);if(q.t==='per')return (A[q.of]||[]).every(z=>v&&v[z]);return true}
+
+async function boot(){
+  if(!tok){fail('Questo link non è completo. Chiedi al tuo coach di rimandartelo.');return}
+  const r=await sb.rpc('get_questionnaire',{t:tok});
+  if(r.error||!r.data){fail('Questo link non è valido o è scaduto. Chiedi al tuo coach di mandartene uno nuovo.');return}
+  name=(r.data.name||'').split(' ')[0];
+  try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){A=d.A||{};i=d.i??-1}}catch(_){}
+  if(r.data.submitted&&!Object.keys(A).length){A=r.data.answers||{};done(true);return}
+  render();
+}
+function fail(m){$('#main').innerHTML=`<div class="center"><div><div class="moon">🌙</div><h2>Ops</h2><p>${esc(m)}</p></div></div>`}
+function render(){
+  const L=list();$('#foot').hidden=false;
+  if(i<0){$('#pg').style.width='0';$('#cnt').textContent='';
+    $('#main').innerHTML=`<div class="center"><div><div class="moon">🌙</div><h2>Ciao${name?' '+esc(name):''}!</h2><p>Prima di preparare la tua scheda voglio conoscere com'era il tuo allenamento finora.</p><p>Sono ${L.length} domande, circa 3 minuti. Basta toccare le risposte: non devi scrivere nulla.</p></div></div>`;
+    $('#bBack').hidden=true;$('#bNext').textContent='Iniziamo';$('#bNext').disabled=false;return}
+  if(i>=L.length){review();return}
+  const q=L[i];$('#bBack').hidden=false;
+  $('#pg').style.width=(100*i/L.length)+'%';$('#cnt').textContent=`${i+1} di ${L.length}`;
+  let body='';
+  if(q.t==='one'||q.t==='many'){const v=A[q.k];const sel=o=>q.t==='one'?v===o:(v||[]).includes(o);
+    const opts=[...q.o,...(q.none?[q.none]:[])];
+    body=`<div class="opts${opts.length>7&&opts.every(o=>o.length<16)?' grid2':''}">${opts.map(o=>`<button class="opt ${q.t}" data-o="${esc(o)}" aria-pressed="${sel(o)}"><span class="ck">✓</span>${esc(o)}</button>`).join('')}</div>`}
+  else if(q.t==='per'){const v=A[q.k]||{};body=(A[q.of]||[]).map(z=>`<div class="per"><b>${esc(z)}</b><div class="opts">${q.o.map(o=>`<button class="opt one" data-z="${esc(z)}" data-o="${esc(o)}" aria-pressed="${v[z]===o}"><span class="ck">✓</span>${esc(o)}</button>`).join('')}</div></div>`).join('')}
+  else body=`<textarea id="txt" placeholder="Scrivi qui (facoltativo)">${esc(A[q.k]||'')}</textarea>`;
+  $('#main').innerHTML=`<p class="sec">${esc(q.sec)}</p><h2 class="qq">${esc(q.q)}</h2>${q.h?`<p class="hh">${esc(q.h)}</p>`:''}${body}`;
+  const t=$('#txt');if(t)t.oninput=()=>{A[q.k]=t.value.slice(0,1500);save()};
+  upd(q);scrollTo(0,0);
+}
+function upd(q){$('#bNext').textContent=q.t==='text'&&!(A[q.k]||'').trim()?'Salta':'Avanti';$('#bNext').disabled=!answered(q)}
+$('#main').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;const L=list();const q=L[i];if(!q)return;const o=b.dataset.o;
+  if(q.t==='one'){A[q.k]=o;save();render();setTimeout(()=>{if(list()[i]===q){i++;save();render()}},220);return}
+  if(q.t==='many'){let v=(A[q.k]||[]).slice();
+    if(q.none&&o===q.none)v=v.includes(o)?[]:[o];else{v=v.filter(x=>x!==q.none);v=v.includes(o)?v.filter(x=>x!==o):[...v,o];if(q.max&&v.length>q.max)v.shift()}
+    A[q.k]=v;if(q.k==='infortuni'&&A.inf_stato){for(const z in A.inf_stato)if(!v.includes(z))delete A.inf_stato[z]}save();render();return}
+  if(q.t==='per'){const v=A[q.k]||{};v[b.dataset.z]=o;A[q.k]=v;save();render()}
+});
+$('#bNext').onclick=()=>{const L=list();if(i>=0&&i<L.length&&!answered(L[i]))return;if(i>=L.length){send();return}i++;save();render()};
+$('#bBack').onclick=()=>{if(i>0){i--;save();render()}else{i=-1;render()}};
+function review(){const rows=qSummary(A);$('#pg').style.width='100%';$('#cnt').textContent='Riepilogo';$('#bBack').hidden=false;$('#bNext').textContent='Invia al coach';$('#bNext').disabled=false;
+  $('#main').innerHTML=`<p class="sec">Quasi fatto</p><h2 class="qq">Controlla le risposte</h2><p class="hh">Tocca una risposta per cambiarla.</p><div class="opts">${rows.map(([q,v],k)=>`<button class="opt" data-go="${esc(q)}" style="display:block"><small style="color:var(--mute);display:block;font-size:13px">${esc(q)}</small>${esc(v)}</button>`).join('')}</div>`;
+  $('#main').querySelectorAll('[data-go]').forEach(b=>b.onclick=e=>{e.stopPropagation();const L=list();const k=L.findIndex(q=>q.q===b.dataset.go);if(k>=0){i=k;save();render()}})}
+async function send(){$('#bNext').disabled=true;$('#bNext').textContent='Invio…';
+  const r=await sb.rpc('submit_questionnaire',{t:tok,a:A});
+  if(r.error||!r.data){$('#bNext').disabled=false;$('#bNext').textContent='Riprova';alert('Invio non riuscito: controlla la connessione e riprova.');return}
+  try{localStorage.removeItem(KEY)}catch(_){}done(false)}
+function done(already){$('#foot').hidden=true;$('#pg').style.width='100%';$('#cnt').textContent='';
+  $('#main').innerHTML=`<div class="center"><div><div class="moon">💪</div><h2>${already?'Già inviato':'Grazie'}${name?', '+esc(name):''}!</h2><p>${already?'Hai già compilato il questionario: il tuo coach ha le tue risposte.':'Il tuo coach ha ricevuto le risposte e preparerà la tua scheda.'}</p>${already?'<button id="redo" style="margin-top:10px">Modifica le risposte</button>':''}</div></div>`;
+  const r=$('#redo');if(r)r.onclick=()=>{i=0;render()}}
+boot().catch(e=>{console.error(e);fail('Qualcosa non va con la connessione. Riprova tra poco.')});
+}
+</script>
+</body>
+</html>

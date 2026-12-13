@@ -37,6 +37,12 @@ header h1{font-size:30px}header h1 b{color:var(--acc)}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .stats .card{text-align:center;padding:12px 6px}.stats b{display:block;font:700 30px/1 'Barlow Condensed',sans-serif}.stats small{color:var(--mute);font-size:12px}
 @media(max-width:560px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.qst{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.qst.ok{background:#34c75926;color:var(--ok)}.qst.wait{background:#ff5a3d26;color:var(--acc)}.qst.none{background:var(--card2);color:var(--mute)}
+.qa{display:grid;gap:10px;max-height:60vh;overflow:auto;margin:8px 0}
+.qa div small{display:block;color:var(--mute);font-size:13px}.qa div b{font-weight:600}
+.qbtns{display:grid;gap:8px;margin-top:10px}.qbtns a,.qbtns button{text-align:center;width:100%}
+.cli .qb{font-size:12px;font-weight:700;color:var(--ok)}
 </style>
 </head>
 <body>
@@ -73,7 +79,8 @@ header h1{font-size:30px}header h1 b{color:var(--acc)}
       <div class="card sec" style="margin-top:14px"><h2>Allenamenti</h2><div id="cSes"></div></div>
     </div>
     <div>
-      <div class="card sec"><h2>Link per il cliente</h2><p class="hint">Mandalo al cliente: aprendolo sul telefono vede la sua scheda e segna i carichi. Può aggiungerlo alla schermata Home come un'app.</p>
+      <div class="card sec" id="qCard"><h2>Questionario iniziale</h2><div id="qBody"><p class="hint">Caricamento…</p></div></div>
+      <div class="card sec" style="margin-top:14px"><h2>Link per il cliente</h2><p class="hint">Mandalo al cliente: aprendolo sul telefono vede la sua scheda e segna i carichi. Può aggiungerlo alla schermata Home come un'app.</p>
         <div class="linkbox"><input id="cLink" readonly aria-label="Link del cliente"><button id="bCopy">Copia</button></div>
         <div class="acts" style="margin-top:8px"><a id="bWa" class="tag" style="padding:10px 14px;font-size:14px" target="_blank" rel="noopener">Invia su WhatsApp</a><button id="bRegen" class="ghost">Nuovo link</button></div>
         <p class="hint">"Nuovo link" disattiva quello vecchio: usalo se il cliente cambia telefono o se il link finisce nelle mani sbagliate.</p></div>
@@ -91,6 +98,7 @@ header h1{font-size:30px}header h1 b{color:var(--acc)}
 <script src="js/config.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/common.js"></script>
+<script src="js/questions.js"></script>
 <script>
 {
 let clients=[],cur=null,signup=false;
@@ -110,11 +118,11 @@ async function start(){const {data:{session}}=await sb.auth.getSession();if(!ses
   $('#bOut').hidden=false;const r=await sb.rpc('become_coach');if(r.error||!r.data){view('notcoach');return}await loadClients();view('list');const want=new URLSearchParams(location.search).get('c');if(want&&clients.some(c=>c.id===want))openClient(want)}
 
 /* ---------- clienti ---------- */
-async function loadClients(){const r=await sb.from('clients').select('id,name,plan,plan_updated_at,created_at').order('created_at');clients=r.data||[];
+async function loadClients(){const r=await sb.from('clients').select('id,name,plan,plan_updated_at,created_at').order('created_at');clients=r.data||[];const qq=await sb.from('questionnaires').select('client_id,submitted_at');const QS={};(qq.data||[]).forEach(x=>{QS[x.client_id]=QS[x.client_id]===true||x.submitted_at?true:'sent'});
   const ids=clients.map(c=>c.id);let ses=[];if(ids.length){const s=await sb.from('sessions').select('id,client_id,started_at').in('client_id',ids).order('started_at',{ascending:false}).limit(2000);ses=s.data||[]}
   const wk=Date.now()-7*864e5;
   $('#clients').innerHTML=clients.map(c=>{const cs=ses.filter(s=>s.client_id===c.id);const last=cs[0];const w=cs.filter(s=>new Date(s.started_at)>wk).length;
-    return`<button class="cli" data-c="${c.id}"><h3>${esc(c.name)}</h3><span class="k"><b>${w}</b><small>allenamenti in 7 giorni</small></span><small>${last?'Ultimo allenamento '+fmtDate(last.started_at):'Nessun allenamento ancora'} · ${c.plan?((c.plan.days||[]).filter(d=>d.items&&d.items.length).length+' giorni in scheda'):'scheda da caricare'}</small></button>`}).join('')||'<p class="hint">Nessun cliente: premi "Nuovo cliente".</p>'}
+    return`<button class="cli" data-c="${c.id}"><h3>${esc(c.name)}</h3><span class="k"><b>${w}</b><small>allenamenti in 7 giorni</small></span><small>${last?'Ultimo allenamento '+fmtDate(last.started_at):'Nessun allenamento ancora'} · ${c.plan?((c.plan.days||[]).filter(d=>d.items&&d.items.length).length+' giorni in scheda'):'scheda da preparare'}${QS[c.id]===true?' · <span class="qb">questionario compilato</span>':QS[c.id]?' · questionario inviato':''}</small></button>`}).join('')||'<p class="hint">Nessun cliente: premi "Nuovo cliente".</p>'}
 $('#clients').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)openClient(b.dataset.c)});
 function planForm(title,name,withName){return`<h3>${title}</h3>${withName?`<label class="hint" for="nName">Nome del cliente</label><input id="nName" value="${esc(name||'')}" placeholder="Nome e cognome">`:''}
   <label class="hint" for="nPlan">Scheda: in "Schede clienti" su Claude premi <b>Esporta per l'app</b>, poi incolla qui (tieni premuto e Incolla).</label><textarea id="nPlan" placeholder='{"v":1,...}'></textarea><p class="hint" id="nErr" style="color:var(--acc)"></p>
@@ -130,7 +138,7 @@ async function openClient(id){cur=clients.find(c=>c.id===id);if(!cur)return;view
   // link
   let inv=await sb.from('invites').select('token').eq('client_id',id).order('created_at',{ascending:false}).limit(1);
   let tok=inv.data&&inv.data[0]&&inv.data[0].token;if(!tok){tok=randToken();await sb.from('invites').insert({token:tok,client_id:id})}
-  setLink(tok);renderPlan();
+  setLink(tok);renderPlan();renderQ();
   const s=await sb.from('sessions').select('id,day_label,started_at,finished_at').eq('client_id',id).order('started_at',{ascending:false}).limit(300);const ses=s.data||[];
   const l=await sb.from('set_logs').select('session_id,exercise_id,exercise_name,set_index,kg,reps,created_at').eq('client_id',id).order('created_at',{ascending:false}).limit(10000);const logs=l.data||[];
   const wk=Date.now()-7*864e5,m30=Date.now()-30*864e5;const vol=a=>a.reduce((x,y)=>x+(+y.kg||0)*(+y.reps||0),0);
@@ -149,6 +157,24 @@ function setLink(tok){const link=CFG.site+'?i='+tok;$('#cLink').value=link;$('#b
 function renderPlan(){const days=((cur.plan&&cur.plan.days)||[]).filter(d=>d.items&&d.items.length);
   $('#cPlan').innerHTML=days.map(d=>`<div class="dl"><b>${esc(d.label||DAYS_LONG[d.d])}</b><small>${d.items.map(i=>esc(i.name)+' '+i.sets+'×'+esc(i.reps||'')).join(' · ')}</small></div>`).join('')||'<p class="hint">Nessuna scheda caricata.</p>';
   $('#bEdit').href='planner.html?c='+cur.id}
+
+/* ---------- questionario ---------- */
+let QD=null;
+async function renderQ(){const id=cur.id;const r=await sb.from('questionnaires').select('id,token,answers,created_at,submitted_at').eq('client_id',id).order('created_at',{ascending:false}).limit(1);if(!cur||cur.id!==id)return;QD=(r.data&&r.data[0])||null;
+  const link=QD?CFG.site+'questionario.html?q='+QD.token:'';const first=cur.name.split(' ')[0];
+  const wa=QD?'https://wa.me/?text='+encodeURIComponent(`Ciao ${first}! Prima di preparare la tua scheda rispondi a qualche domanda sul tuo allenamento: bastano 3 minuti e devi solo toccare le risposte. ${link}`):'';
+  let h='';
+  if(!QD)h=`<span class="qst none">Non ancora inviato</span><p class="hint">Domande a tocchi su esperienza, vecchia scheda, giorni, obiettivi e infortuni. Quando il cliente risponde, crei la scheda con un tocco.</p><div class="qbtns"><button class="pri" id="qNew">Prepara il questionario</button></div>`;
+  else if(!QD.submitted_at)h=`<span class="qst wait">Inviato · in attesa di risposta</span><p class="hint">Manda il link al cliente: lo apre dal telefono e risponde toccando le opzioni.</p><div class="qbtns"><a class="tag" target="_blank" rel="noopener" href="${wa}" style="padding:12px;font-size:15px;background:var(--acc);color:#fff;border-color:var(--acc)">Invia su WhatsApp</a><button id="qCopy">Copia il link</button><a class="tag" href="${link}" target="_blank" rel="noopener" style="padding:10px;font-size:14px">Guarda il questionario</a></div>`;
+  else{const rows=qSummary(QD.answers);const pick=k=>(rows.find(x=>x[0]===(QUESTIONS.find(q=>q.k===k)||{}).q)||[,''])[1];
+    h=`<span class="qst ok">Compilato il ${fmtDate(QD.submitted_at)}</span><p class="hint" style="margin:0 0 4px">${esc([pick('obiettivo'),pick('esperienza'),pick('gg_ora')&&pick('gg_ora')+' giorni a settimana'].filter(Boolean).join(' · '))}</p>${pick('infortuni')&&pick('infortuni')!=='Nessuno'?`<p class="hint" style="color:var(--acc);margin:0">Infortuni: ${esc(pick('infortuni'))}</p>`:''}
+    <div class="qbtns"><a class="tag" href="planner.html?c=${cur.id}&q=1" style="padding:12px;font-size:15px;background:var(--acc);color:#fff;border-color:var(--acc)">Crea la scheda dalle risposte</a><button id="qSee">Vedi tutte le risposte</button><button class="ghost" id="qAgain" style="font-size:13px;color:var(--mute)">Manda un nuovo questionario</button></div>`}
+  $('#qBody').innerHTML=h;
+  const n=$('#qNew');if(n)n.onclick=newQ;const c=$('#qCopy');if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(link);toast('Link copiato')}catch(_){toast('Copia non riuscita')}};
+  const s=$('#qSee');if(s)s.onclick=()=>modal(`<h3>Risposte di ${esc(cur.name)}</h3><div class="qa">${qSummary(QD.answers).map(([q,v])=>`<div><small>${esc(q)}</small><b>${esc(v)}</b></div>`).join('')}</div><div class="acts"><button data-close>Chiudi</button><a class="tag" href="planner.html?c=${cur.id}&q=1" style="padding:10px 14px;background:var(--acc);color:#fff;border-color:var(--acc)">Crea la scheda</a></div>`);
+  const ag=$('#qAgain');if(ag)ag.onclick=()=>modal(`<h3>Nuovo questionario?</h3><p class="hint">Le risposte attuali restano salvate. Il cliente riceve un link nuovo da compilare.</p><div class="acts"><button data-close>Annulla</button><button class="pri" id="qAgainOk">Crea nuovo link</button></div>`,()=>{$('#qAgainOk').onclick=async()=>{closeModal();await newQ()}})}
+async function newQ(){const r=await sb.from('questionnaires').insert({client_id:cur.id,token:randToken()});if(r.error){toast('Errore: '+r.error.message);return}await renderQ();toast('Questionario pronto: invialo al cliente')}
+
 $('#bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#cLink').value);toast('Link copiato')}catch(_){$('#cLink').select();toast('Seleziona e copia il link')}};
 $('#bRegen').onclick=()=>modal(`<h3>Creare un nuovo link?</h3><p class="hint">Il link vecchio smette di funzionare per chi non l'ha ancora aperto. I telefoni già collegati continuano a funzionare, e i dati restano tutti.</p><div class="acts"><button data-close>Annulla</button><button class="pri" id="rgOk">Crea nuovo link</button></div>`,()=>{$('#rgOk').onclick=async()=>{await sb.from('invites').delete().eq('client_id',cur.id);const t=randToken();await sb.from('invites').insert({token:t,client_id:cur.id});setLink(t);closeModal();toast('Nuovo link pronto')}});
 $('#bPlan').onclick=()=>modal(planForm('Aggiorna scheda di '+esc(cur.name),cur.name,false),()=>{$('#nOk').onclick=async()=>{let plan;try{plan=parsePlan($('#nPlan').value)}catch(_){$('#nErr').textContent='Il testo incollato non è una scheda valida: rifai "Esporta per l\'app" e incolla di nuovo.';return}if(!plan){$('#nErr').textContent='Incolla la scheda.';return}
