@@ -76,16 +76,19 @@
     const W=state.w;
     const inW=(k)=>L.filter(l=>wi(l.t)===k);
     const exIds=[...new Set(L.map(l=>l.exercise_id))];
-    const exName=id=>nameOf[id]||(L.find(l=>l.exercise_id===id)||{}).exercise_name||'Esercizio';
+    const clean=(n,id)=>String(n||'').replace(new RegExp('\\s*\\('+String(grp(id)).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*\\)$','i'),'').trim();
+    const exName=id=>clean(nameOf[id]||(L.find(l=>l.exercise_id===id)||{}).exercise_name||'Esercizio',id);
     const grp=id=>gOf[id]||'Altro';
     // statistiche per esercizio e settimana
     const S={};exIds.forEach(id=>{S[id]=weeks.map((_,k)=>stats(inW(k).filter(l=>l.exercise_id===id)))});
     const prevOf=(id,k)=>{for(let j=k-1;j>=0;j--)if(S[id][j])return{j,s:S[id][j]};return null};
     // confronto
     const prog=[];exIds.forEach(id=>{const c=S[id][W];if(!c)return;const p=prevOf(id,W);const tags=[];let kind='s';
-      if(p){if(c.maxKg>p.s.maxKg){tags.push(['+'+kg(c.maxKg-p.s.maxKg)+' kg','']);kind='p'}else if(c.maxKg===p.s.maxKg&&c.repsAtMax>p.s.repsAtMax){tags.push([sign(c.repsAtMax-p.s.repsAtMax)+' rip','']);kind='p'}
-        if(c.sets>p.s.sets){tags.push([sign(c.sets-p.s.sets)+(c.sets-p.s.sets===1?' serie':' serie'),'']);if(kind==='s')kind='p'}
-        if(c.e1<p.s.e1*0.97){tags.push(['in calo','c']);if(kind!=='p')kind='c'}}
+      if(p){let up=false,down=false,more=false;
+        if(c.maxKg>p.s.maxKg){tags.push(['+'+kg(c.maxKg-p.s.maxKg)+' kg','']);up=true}else if(c.maxKg===p.s.maxKg&&c.repsAtMax>p.s.repsAtMax){tags.push([sign(c.repsAtMax-p.s.repsAtMax)+' rip','']);up=true}
+        if(c.sets>p.s.sets){tags.push([sign(c.sets-p.s.sets)+' serie','']);more=true}
+        if(c.e1<p.s.e1*0.97){tags.push(['in calo','c']);down=true}
+        kind=up?'p':down?'c':more?'p':'s'}
       else tags.push(['prima volta','']);
       prog.push({id,c,p,tags,kind})});
     const order={p:0,c:1,s:2};prog.sort((a,b)=>order[a.kind]-order[b.kind]||grp(a.id).localeCompare(grp(b.id)));
