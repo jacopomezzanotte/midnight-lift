@@ -15,8 +15,8 @@
     const atMax=logs.filter(l=>+l.kg===maxKg);return{sets:logs.length,maxKg,repsAtMax:Math.max(...atMax.map(l=>+l.reps||0)),e1:Math.max(...logs.map(l=>e1(+l.kg,+l.reps))),vol:logs.reduce((a,l)=>a+(+l.kg||0)*(+l.reps||0),0),reps:logs.reduce((a,l)=>a+(+l.reps||0),0)}}
 
   // --- grafici SVG ---
-  function bars(vals,cur,label){const W=168,H=52,n=vals.length,mx=Math.max(1,...vals.map(v=>v.v));const bw=(W-(n-1)*4)/n;
-    return `<svg class="rp-bars" viewBox="0 0 ${W} ${H+14}" width="100%" role="img" aria-label="${esc(label)}">${vals.map((v,i)=>{const h=Math.max(v.v?3:1,Math.round((H-4)*v.v/mx));const x=i*(bw+4);
+  function bars(vals,cur,label){const W=168,H=62,T=12,n=vals.length,mx=Math.max(1,...vals.map(v=>v.v));const bw=(W-(n-1)*4)/n;
+    return `<svg class="rp-bars" viewBox="0 0 ${W} ${H+14}" width="100%" role="img" aria-label="${esc(label)}">${vals.map((v,i)=>{const h=Math.max(v.v?3:1,Math.round((H-T-2)*v.v/mx));const x=i*(bw+4);
       return `<rect x="${x.toFixed(1)}" y="${H-h}" width="${bw.toFixed(1)}" height="${h}" rx="2" class="${i===cur?'on':''}"><title>${esc(v.l)}: ${v.v} serie</title></rect>${i===cur?`<text x="${(x+bw/2).toFixed(1)}" y="${H-h-3}" text-anchor="middle">${v.v}</text>`:''}`}).join('')}
       <line x1="0" x2="${W}" y1="${H+.5}" y2="${H+.5}" class="ax"/><text x="0" y="${H+12}" class="lb">${esc(vals[0].l)}</text><text x="${W}" y="${H+12}" text-anchor="end" class="lb">${esc(vals[n-1].l)}</text></svg>`}
   function line(pts,label,unit){if(!pts.length)return '';const W=300,H=86,P=26;const ys=pts.map(p=>p.y);let lo=Math.min(...ys),hi=Math.max(...ys);if(hi-lo<1){hi+=1;lo-=1}
@@ -50,6 +50,7 @@
 .rp-g small{color:var(--mute);font-size:12px;display:block;margin-bottom:4px}
 .rp-bars rect{fill:var(--line)}.rp-bars rect.on{fill:var(--acc)}.rp-bars text{font-size:10px;fill:var(--ink,#f2f0eb);font-weight:700}
 .rp-bars .lb,.rp-line .lb{fill:var(--mute);font-size:9px;font-weight:400}.rp-bars .ax{stroke:var(--line)}
+.rp-line{max-width:440px;display:block}
 .rp-line .ln{fill:none;stroke:var(--acc);stroke-width:2.2;stroke-linejoin:round}.rp-line circle{fill:var(--card);stroke:var(--acc);stroke-width:2}.rp-line circle.on{fill:var(--acc)}
 .rp-line .vl{fill:var(--ink,#f2f0eb);font-size:11px;font-weight:700}
 .rp-exs{grid-column:1/-1;display:grid;gap:8px;margin:2px 0 6px}
@@ -99,7 +100,7 @@
     const nImp=prog.filter(x=>x.kind==='p').length;
     // gruppi
     const groups=[...new Set(exIds.map(grp))].sort();
-    const gStats=g=>weeks.map((w,k)=>({l:fmtW(w).split(/[–-]/)[0].trim(),v:inW(k).filter(l=>grp(l.exercise_id)===g).length}));
+    const gStats=g=>weeks.map((w,k)=>({l:w.toLocaleDateString('it-IT',{day:'numeric',month:'short'}),v:inW(k).filter(l=>grp(l.exercise_id)===g).length}));
     // note della settimana
     const ws=+weeks[W],we=ws+7*DAY;const wn=Object.values(notes).filter(n=>n.updated_by==='atleta'&&+new Date(n.updated_at)>=ws&&+new Date(n.updated_at)<we);
     const sessNotes=sessions.filter(s=>s.note&&wi(new Date(s.started_at))===W);
@@ -112,9 +113,9 @@
     h+=`<div class="rp-h">Gruppo per gruppo</div><p class="hint" style="margin:-2px 0 8px;font-size:13px">Serie fatte ogni settimana. Tocca un gruppo per vedere i suoi esercizi uno per uno.</p><div class="rp-groups">`;
     groups.forEach(g=>{const v=gStats(g);const cur=v[W].v,prv=v[pW]?v[pW].v:0;const open=state.open===g;
       h+=`<button class="rp-g" data-rg="${esc(g)}" aria-expanded="${open}"><div class="t"><b>${esc(g)}</b>${prv||cur?`<span class="${cur>=prv?'up':'dn'}">${cur} serie ${cur!==prv?`(${sign(cur-prv)})`:''}</span>`:''}</div><small>${(()=>{const vv=inW(W).filter(l=>grp(l.exercise_id)===g);const vp=inW(pW).filter(l=>grp(l.exercise_id)===g);const a=vv.reduce((x,l)=>x+l.kg*l.reps,0),b=vp.reduce((x,l)=>x+l.kg*l.reps,0);const p=pct(a,b);return a?`Volume ${kg(a)} kg${p!=null&&isFinite(p)?' · '+sign(p)+'%':''}`:'Non allenato questa settimana'})()}</small>${bars(v,W,'Serie per settimana di '+g)}</button>`;
-      if(open){h+=`<div class="rp-exs">${exIds.filter(id=>grp(id)===g).map(id=>{const pts=[];sessions.slice().sort((a,b)=>new Date(a.started_at)-new Date(b.started_at)).forEach(s=>{const ls=L.filter(l=>l.session_id===s.id&&l.exercise_id===id);if(!ls.length)return;const top=Math.max(...ls.map(l=>+l.kg));const best=ls.filter(l=>+l.kg===top).sort((a,b)=>b.reps-a.reps)[0];pts.push({y:top,t:`${new Date(s.started_at).toLocaleDateString('it-IT',{day:'numeric',month:'short'})}: ${kg(top)} kg × ${best.reps}`,d:new Date(s.started_at).toLocaleDateString('it-IT',{day:'numeric',month:'short'}),hl:wi(new Date(s.started_at))===W})});
+      if(open){h+=`<div class="rp-exs">${exIds.filter(id=>grp(id)===g).map(id=>{const pts=[];sessions.slice().sort((a,b)=>new Date(a.started_at)-new Date(b.started_at)).forEach(s=>{const ls=L.filter(l=>l.session_id===s.id&&l.exercise_id===id);if(!ls.length)return;const best=ls.slice().sort((a,b)=>e1(+b.kg,+b.reps)-e1(+a.kg,+a.reps))[0];pts.push({y:Math.round(e1(+best.kg,+best.reps)*2)/2,t:`${new Date(s.started_at).toLocaleDateString('it-IT',{day:'numeric',month:'short'})}: serie migliore ${kg(+best.kg)} kg × ${best.reps}`,d:new Date(s.started_at).toLocaleDateString('it-IT',{day:'numeric',month:'short'}),hl:wi(new Date(s.started_at))===W})});
           const c=S[id][W];const wl=inW(W).filter(l=>l.exercise_id===id).sort((a,b)=>a.t-b.t||a.set_index-b.set_index);
-          return `<div class="rp-ex">${typeof thumb==='function'?thumb(fxOf[id]):''}<div><b>${esc(exName(id))}</b><div class="m">Carico massimo per seduta</div>${line(pts.slice(-12),'Carico massimo di '+exName(id),' kg')}<div class="sets">${c?'Questa settimana: '+wl.map(l=>kg(l.kg)+'×'+l.reps).join(' · '):'Non fatto questa settimana'}</div>${typeof XN!=='undefined'?`<button class="xnb" data-rxn="${esc(id)}">${XN.chips(notes[id])}</button>`:''}</div></div>`}).join('')}</div>`}});
+          return `<div class="rp-ex">${typeof thumb==='function'?thumb(fxOf[id]):''}<div><b>${esc(exName(id))}</b><div class="m">Massimale stimato per seduta (unisce peso e ripetizioni)</div>${line(pts.slice(-12),'Massimale stimato di '+exName(id),' kg')}<div class="sets">${c?'Questa settimana: '+wl.map(l=>kg(l.kg)+'×'+l.reps).join(' · '):'Non fatto questa settimana'}</div>${typeof XN!=='undefined'?`<button class="xnb" data-rxn="${esc(id)}">${XN.chips(notes[id])}</button>`:''}</div></div>`}).join('')}</div>`}});
     h+=`</div>`;
     if(wn.length||sessNotes.length){h+=`<div class="rp-h">Note dell'atleta</div><div class="rp-notes">${wn.map(n=>`<div><small>${esc(n.exercise_name||exName(n.exercise_id))}</small>${XN.chips(n)}</div>`).join('')}${sessNotes.map(s=>`<div><small>${esc(s.day_label||'Allenamento')} · ${new Date(s.started_at).toLocaleDateString('it-IT',{weekday:'short',day:'numeric'})}</small>${esc(s.note)}</div>`).join('')}</div>`}
     el.innerHTML=h;
