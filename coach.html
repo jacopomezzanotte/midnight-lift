@@ -73,6 +73,7 @@ header h1{font-size:30px}header h1 b{color:var(--acc)}
   <div class="row" style="margin-bottom:12px"><button class="ghost" id="bBack">‹ Clienti</button><span class="sp"></span><button id="bDel" class="ghost" style="color:var(--acc)">Elimina cliente</button></div>
   <h2 id="cName" style="font-size:36px;margin-bottom:12px"></h2>
   <div class="stats" id="cStats"></div>
+  <div class="card sec" style="margin-bottom:14px"><h2>Resoconto settimanale</h2><div id="cReport"><p class="hint">Caricamento…</p></div></div>
   <div class="grid2">
     <div>
       <div class="card sec"><h2>Progressi per esercizio</h2><div id="cEx"></div></div>
@@ -99,6 +100,8 @@ header h1{font-size:30px}header h1 b{color:var(--acc)}
 <script src="js/fx.js"></script>
 <script src="js/common.js"></script>
 <script src="js/questions.js"></script>
+<script src="js/notes.js"></script>
+<script src="js/report.js"></script>
 <script>
 {
 let clients=[],cur=null,signup=false;
@@ -139,8 +142,10 @@ async function openClient(id){cur=clients.find(c=>c.id===id);if(!cur)return;view
   let inv=await sb.from('invites').select('token').eq('client_id',id).order('created_at',{ascending:false}).limit(1);
   let tok=inv.data&&inv.data[0]&&inv.data[0].token;if(!tok){tok=randToken();await sb.from('invites').insert({token:tok,client_id:id})}
   setLink(tok);renderPlan();renderQ();
-  const s=await sb.from('sessions').select('id,day_label,started_at,finished_at').eq('client_id',id).order('started_at',{ascending:false}).limit(300);const ses=s.data||[];
+  const s=await sb.from('sessions').select('id,day_label,started_at,finished_at,note').eq('client_id',id).order('started_at',{ascending:false}).limit(300);const ses=s.data||[];
   const l=await sb.from('set_logs').select('session_id,exercise_id,exercise_name,set_index,kg,reps,created_at').eq('client_id',id).order('created_at',{ascending:false}).limit(10000);const logs=l.data||[];
+  let XNM={};try{XNM=await XN.load(sb,id)}catch(_){}
+  const drawRep=()=>renderReport($('#cReport'),{cid:id,plan:cur.plan,sessions:ses,logs,notes:XNM,onNote:(eid,nm)=>XN.open({sb,clientId:id,exerciseId:eid,name:nm,coach:true,current:XNM[eid],onSave:r=>{XNM[eid]=r;drawRep()}})});drawRep();
   const wk=Date.now()-7*864e5,m30=Date.now()-30*864e5;const vol=a=>a.reduce((x,y)=>x+(+y.kg||0)*(+y.reps||0),0);
   const ids30=new Set(ses.filter(x=>new Date(x.started_at)>m30).map(x=>x.id));
   $('#cStats').innerHTML=`<div class="card"><b>${ses.filter(x=>new Date(x.started_at)>wk).length}</b><small>allenamenti in 7 giorni</small></div><div class="card"><b>${ids30.size}</b><small>in 30 giorni</small></div><div class="card"><b>${fmtKg(vol(logs.filter(x=>ids30.has(x.session_id)))/1000)}</b><small>tonnellate in 30 giorni</small></div><div class="card"><b>${ses[0]?fmtDate(ses[0].started_at):'–'}</b><small>ultimo allenamento</small></div>`;

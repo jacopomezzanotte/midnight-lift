@@ -26,6 +26,7 @@ button.ghost{background:transparent;border-color:transparent}
 </style>
 <script src="js/supabase.js"></script>
 <script src="js/config.js"></script>
+<script src="js/notes.js"></script>
 <script>window.SB=supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,detectSessionInUrl:false}});</script>
 </head>
 <body>
@@ -1053,6 +1054,21 @@ $('#dpReset').onclick=()=>mut(c=>{for(const d in c.dayPlan||{}){c.dayPlan[d].gro
 renderAll();
 initStore();
 }
+</script>
+<style>.xnline{display:block;border:0;background:none;padding:2px 0 0;min-height:0;text-align:left;cursor:pointer;font-size:12px}
+.it .xnico{font-size:11px;margin-left:4px;opacity:.8}</style>
+<script>
+(function(){let NM={},cid=null,loading=false,busy=false;
+ function curClient(){const v=new URLSearchParams(location.search).get('c');const sel=document.querySelector('#pick');return (sel&&sel.value)||v}
+ async function ensure(){const id=curClient();if(!id||!/^[0-9a-f]{8}-/.test(id))return false;if(id!==cid&&!loading){loading=true;try{NM=await XN.load(SB,id);cid=id}finally{loading=false}}return id===cid}
+ async function deco(){if(busy)return;busy=true;try{if(!await ensure())return;
+   document.querySelectorAll('.ex[data-e]').forEach(el=>{const id=el.dataset.e;let b=el.querySelector(':scope > .xnline');const html=XN.chips(NM[id]);if(!b){b=document.createElement('button');b.className='xnline';b.dataset.xnc=id;el.appendChild(b)}if(b.innerHTML!==html)b.innerHTML=html});
+   document.querySelectorAll('.it[data-id]').forEach(el=>{const n=NM[el.dataset.id];const has=n&&((n.settings||[]).length||n.rir||n.note);let i=el.querySelector('.xnico');if(has&&!i){i=document.createElement('span');i.className='xnico';i.textContent='⚙';const nm=el.querySelector('.nm');nm&&nm.appendChild(i)}if(i){i.title=has?((n.settings||[]).map(s=>s.k+' '+s.v).concat(n.rir?['RIR '+n.rir]:[],n.note?[n.note]:[]).join(' · ')):'';if(!has)i.remove()}});
+ }finally{busy=false}}
+ let t=null;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(deco,120)}).observe(document.body,{childList:true,subtree:true});
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-xnc]');if(!b)return;e.stopPropagation();const id=b.dataset.xnc;const card=b.closest('.ex');const nm=((card&&card.querySelector('.exn')||{}).textContent||'Esercizio').replace('▾','').trim();
+   XN.open({sb:SB,clientId:cid,exerciseId:id,name:nm,coach:true,current:NM[id],onSave:r=>{NM[id]=r;deco()}})},true);
+ window.xnDecorate=deco;setTimeout(deco,800)})();
 </script>
 </body>
 </html>

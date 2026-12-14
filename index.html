@@ -70,6 +70,7 @@ h2.sec{font-size:22px;margin:18px 0 8px;color:var(--mute)}
 .exh .ph{cursor:pointer}
 .exh h3{font-size:21px}
 .exh .meta{color:var(--mute);font-size:14px}
+.xnb{display:block;border:0;background:none;padding:0;min-height:0;text-align:left;margin-top:4px;font-weight:400}
 .exh .pair{color:var(--acc);font-size:13px;font-weight:600}
 .sets{margin-top:10px;display:grid;gap:6px}
 .sh{display:grid;grid-template-columns:28px minmax(0,1fr) 112px 104px 48px;gap:6px;font-size:12px;color:var(--mute);font-weight:600;padding:0 2px}
@@ -159,9 +160,10 @@ h2.sec{font-size:22px;margin:18px 0 8px;color:var(--mute)}
 <script src="js/config.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/common.js"></script>
+<script src="js/notes.js"></script>
 <script>
 {
-let client=null,sessions=[],logs=[],W=null,timerI=null,restI=null,restEnd=0;
+let NOTES={};let client=null,sessions=[],logs=[],W=null,timerI=null,restI=null,restEnd=0;
 const view=v=>{$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));};
 const tab=t=>{$$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t?'page':'false'));view(t);if(t==='hist')renderHist();if(t==='prog')renderProg();scrollTo(0,0)};
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tab(b.dataset.tab)});
@@ -196,6 +198,7 @@ async function load(){
   sessions=s.data||[];
   const l=await sb.from('set_logs').select('session_id,exercise_id,exercise_name,set_index,kg,reps,created_at').eq('client_id',cid).order('created_at',{ascending:false}).limit(5000);
   logs=l.data||[];
+  try{NOTES=await XN.load(sb,cid)}catch(_){NOTES={}}
   $('#tabs').hidden=false;
   const d=loadDraft();if(d&&d.cid===client.id){W=d;openWorkout();return}
   renderHome();tab('home');
@@ -219,7 +222,7 @@ function sessRow(s){const st=sessStats(s);return`<button class="sess" data-sess=
 document.addEventListener('click',e=>{const b=e.target.closest('[data-start]');if(b){closeModal();startWorkout(+b.dataset.start);return}const v=e.target.closest('[data-view]');if(v){previewDay(+v.dataset.view);return}const s=e.target.closest('[data-sess]');if(s)showSession(s.dataset.sess)});
 
 function previewDay(d){const day=planDays().find(x=>x.d===d);if(!day)return;const last=lastByEx();
-  modal(`<h3>${esc(day.label||DAYS_LONG[d])}</h3><p class="hint">${day.items.length} esercizi · ${day.items.reduce((a,i)=>a+(+i.sets||0),0)} serie</p><div class="pvl">${day.items.map(it=>{const p=last[it.id]||[];return`<div class="pv">${thumb(it.fx)}<div><b>${esc(it.name)}</b><small>${it.sets} × ${esc(it.reps||'–')}${it.rest&&it.rest!=='—'?' · recupero '+esc(it.rest):''}</small>${p.length?`<small>Volta scorsa: ${p.map(x=>fmtKg(+x.kg)+'×'+x.reps).join(' · ')}</small>`:''}</div></div>`}).join('')}</div><div class="acts"><button data-close>Chiudi</button><button class="pri" data-start="${d}">Inizia allenamento</button></div>`)}
+  modal(`<h3>${esc(day.label||DAYS_LONG[d])}</h3><p class="hint">${day.items.length} esercizi · ${day.items.reduce((a,i)=>a+(+i.sets||0),0)} serie</p><div class="pvl">${day.items.map(it=>{const p=last[it.id]||[];return`<div class="pv">${thumb(it.fx)}<div><b>${esc(it.name)}</b><small>${it.sets} × ${esc(it.reps||'–')}${it.rest&&it.rest!=='—'?' · recupero '+esc(it.rest):''}</small>${p.length?`<small>Volta scorsa: ${p.map(x=>fmtKg(+x.kg)+'×'+x.reps).join(' · ')}</small>`:''}${NOTES[it.id]?`<div>${XN.chips(NOTES[it.id])}</div>`:''}</div></div>`}).join('')}</div><div class="acts"><button data-close>Chiudi</button><button class="pri" data-start="${d}">Inizia allenamento</button></div>`)}
 /* ---------- allenamento ---------- */
 function startWorkout(d){const day=planDays().find(x=>x.d===d);if(!day)return;const last=lastByEx();
   W={cid:client.id,d,label:day.label||DAYS_LONG[d],started:Date.now(),ex:day.items.map(it=>{const prev=last[it.id]||[];const n=Math.max(1,+it.sets||1);
@@ -232,7 +235,7 @@ const saveDraft=()=>{try{localStorage.setItem('draft',JSON.stringify(W))}catch(_
 const loadDraft=()=>{try{return JSON.parse(localStorage.getItem('draft')||'null')}catch(_){return null}};
 function renderWork(){
   $('#wList').innerHTML=W.ex.map((x,i)=>`<div class="ex" data-x="${i}">
-    <div class="exh">${thumb(x.fx)}<div><h3>${esc(x.name)}</h3><div class="meta">${x.sets.length} × ${esc(x.reps||'–')}${x.rest&&x.rest!=='—'?' · recupero '+esc(x.rest):''}</div>${x.pair?`<div class="pair">Subito dopo: ${esc((W.ex.find(y=>y.id===x.pair)||{}).name||'')}</div>`:''}</div></div>
+    <div class="exh">${thumb(x.fx)}<div><h3>${esc(x.name)}</h3><div class="meta">${x.sets.length} × ${esc(x.reps||'–')}${x.rest&&x.rest!=='—'?' · recupero '+esc(x.rest):''}</div>${x.pair?`<div class="pair">Subito dopo: ${esc((W.ex.find(y=>y.id===x.pair)||{}).name||'')}</div>`:''}<button class="xnb" data-xn="${esc(x.id)}" aria-label="Regolazioni e note di ${esc(x.name)}">${XN.chips(NOTES[x.id])}</button></div></div>
     <div class="sets"><div class="sh"><span>#</span><span>Prima</span><span>kg</span><span>Rip.</span><span></span></div>
     ${x.sets.map((s,j)=>`<div class="st${s.done?' done':''}" data-s="${j}"><span class="n">${j+1}</span><span class="prev">${x.prev[j]?fmtKg(x.prev[j].kg)+'×'+x.prev[j].reps:'—'}</span>
       <div class="stp"><button data-k="kg" data-d="-2.5" aria-label="meno 2,5 kg">−</button><input inputmode="decimal" data-in="kg" value="${s.kg===''?'':String(s.kg).replace('.',',')}" aria-label="Chili serie ${j+1}"><button data-k="kg" data-d="2.5" aria-label="più 2,5 kg">+</button></div>
@@ -241,6 +244,7 @@ function renderWork(){
     </div><button class="addset" data-add>+ Aggiungi serie</button></div>`).join('');
 }
 $('#wList').addEventListener('click',e=>{const exEl=e.target.closest('[data-x]');if(!exEl)return;const x=W.ex[+exEl.dataset.x];
+  if(e.target.closest('[data-xn]')){XN.open({sb,clientId:client.id,exerciseId:x.id,name:x.name,current:NOTES[x.id],onSave:r=>{NOTES[x.id]=r;renderWork()}});return}
   if(e.target.closest('.exh .ph')){bigPhoto(x);return}
   if(e.target.closest('[data-add]')){const l=x.sets[x.sets.length-1]||{kg:'',reps:''};x.sets.push({kg:l.kg,reps:l.reps,done:false});saveDraft();renderWork();return}
   const st=e.target.closest('[data-s]');if(!st)return;const s=x.sets[+st.dataset.s];
