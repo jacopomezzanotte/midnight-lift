@@ -241,7 +241,7 @@ function renderWork(){
       <div class="stp"><button data-k="kg" data-d="-2.5" aria-label="meno 2,5 kg">−</button><input inputmode="decimal" data-in="kg" value="${s.kg===''?'':String(s.kg).replace('.',',')}" aria-label="Chili serie ${j+1}"><button data-k="kg" data-d="2.5" aria-label="più 2,5 kg">+</button></div>
       <div class="stp"><button data-k="reps" data-d="-1" aria-label="una ripetizione in meno">−</button><input inputmode="numeric" data-in="reps" value="${s.reps===''?'':s.reps}" aria-label="Ripetizioni serie ${j+1}"><button data-k="reps" data-d="1" aria-label="una ripetizione in più">+</button></div>
       <button class="ck" data-ck aria-label="Serie fatta">✓</button></div>`).join('')}
-    </div><button class="addset" data-add>+ Aggiungi serie</button></div>`).join('');
+    </div></div>`).join('');
 }
 $('#wList').addEventListener('click',e=>{const exEl=e.target.closest('[data-x]');if(!exEl)return;const x=W.ex[+exEl.dataset.x];
   if(e.target.closest('[data-xn]')){XN.open({sb,clientId:client.id,exerciseId:x.id,name:x.name,current:NOTES[x.id],onSave:r=>{NOTES[x.id]=r;renderWork()}});return}

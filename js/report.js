@@ -66,7 +66,7 @@
     if(!styled){const s=document.createElement('style');s.textContent=CSS;document.head.appendChild(s);styled=true}
     const plan=o.plan||{},sessions=(o.sessions||[]).slice(),logs=o.logs||[],notes=o.notes||{};
     const gOf={},fxOf={},nameOf={};(plan.days||[]).forEach(d=>(d.items||[]).forEach(i=>{gOf[i.id]=cap(i.group);fxOf[i.id]=i.fx;nameOf[i.id]=i.name}));
-    const planned=(plan.days||[]).filter(d=>d.items&&d.items.length).length;
+    const planned=(plan.days||[]).filter(d=>d.items&&d.items.length).length;const plannedSets=(plan.days||[]).reduce((a,d)=>a+(d.items||[]).reduce((b,i)=>b+(+i.sets||0),0),0);
     const sesOf={};sessions.forEach(s=>sesOf[s.id]=s);
     const L=logs.filter(l=>sesOf[l.session_id]).map(l=>({...l,t:new Date(sesOf[l.session_id].started_at)}));
     const now=monday(new Date());const weeks=[];for(let k=7;k>=0;k--)weeks.push(new Date(+now-k*7*DAY));
@@ -87,9 +87,8 @@
     const prog=[];exIds.forEach(id=>{const c=S[id][W];if(!c)return;const p=prevOf(id,W);const tags=[];let kind='s';
       if(p){let up=false,down=false,more=false;
         if(c.maxKg>p.s.maxKg){tags.push(['+'+kg(c.maxKg-p.s.maxKg)+' kg','']);up=true}else if(c.maxKg===p.s.maxKg&&c.repsAtMax>p.s.repsAtMax){tags.push([sign(c.repsAtMax-p.s.repsAtMax)+' rip','']);up=true}
-        if(c.sets>p.s.sets){tags.push([sign(c.sets-p.s.sets)+' serie','']);more=true}
         if(c.e1<p.s.e1*0.97){tags.push(['in calo','c']);down=true}
-        kind=up?'p':down?'c':more?'p':'s'}
+        kind=up?'p':down?'c':'s'}
       else tags.push(['prima volta','']);
       prog.push({id,c,p,tags,kind})});
     const order={p:0,c:1,s:2};prog.sort((a,b)=>order[a.kind]-order[b.kind]||grp(a.id).localeCompare(grp(b.id)));
@@ -107,12 +106,12 @@
 
     let h=`<div class="rp-weeks" role="group" aria-label="Settimana">${weeks.map((w,k)=>`<button data-rw="${k}" aria-pressed="${k===W}">${k===weeks.length-1?'Questa settimana':fmtW(w)}</button>`).join('')}</div>`;
     h+=`<div class="rp-kpi"><div><b>${sesW(W)}${planned?'/'+planned:''}</b><small>allenamenti</small>${planned?`<small class="d ${sesW(W)>=planned?'up':'dn'}">${sesW(W)>=planned?'tutti fatti':'ne mancano '+(planned-sesW(W))}</small>`:''}</div>
-      <div><b>${setsW(W)}</b><small>serie</small>${d(setsW(W),setsW(pW))}</div><div><b>${kg(volW(W)/1000)} t</b><small>volume</small>${d(volW(W),volW(pW))}</div><div><b>${nImp}</b><small>esercizi migliorati</small></div></div>`;
+      <div><b>${setsW(W)}${plannedSets?'/'+plannedSets:''}</b><small>serie fatte</small>${plannedSets?`<small class="d ${setsW(W)>=plannedSets?'up':'dn'}">${Math.round(100*setsW(W)/plannedSets)}% della scheda</small>`:''}</div><div><b>${kg(volW(W)/1000)} t</b><small>volume</small>${d(volW(W),volW(pW))}</div><div><b>${nImp}</b><small>esercizi migliorati</small></div></div>`;
     h+=`<div class="rp-h">Progressi</div>`;
-    h+=prog.length?`<div class="rp-prog">${prog.map(x=>`<div class="r"><span class="ic ${x.kind}" aria-hidden="true">${x.kind==='p'?'↑':x.kind==='c'?'↓':'='}</span><div><b>${esc(exName(x.id))}</b><small>${x.p?`${kg(x.p.s.maxKg)} kg × ${x.p.s.repsAtMax} → `:''}${kg(x.c.maxKg)} kg × ${x.c.repsAtMax} · ${x.c.sets} serie${x.p?` (prima ${x.p.s.sets})`:''}</small></div><div class="tg">${x.tags.map(t=>`<span class="${t[1]}">${esc(t[0])}</span>`).join('')||'<span style="background:var(--card);color:var(--mute)">stabile</span>'}</div></div>`).join('')}</div>`:'<p class="rp-empty">Nessun allenamento in questa settimana.</p>';
-    h+=`<div class="rp-h">Gruppo per gruppo</div><p class="hint" style="margin:-2px 0 8px;font-size:13px">Serie fatte ogni settimana. Tocca un gruppo per vedere i suoi esercizi uno per uno.</p><div class="rp-groups">`;
+    h+=prog.length?`<div class="rp-prog">${prog.map(x=>`<div class="r"><span class="ic ${x.kind}" aria-hidden="true">${x.kind==='p'?'↑':x.kind==='c'?'↓':'='}</span><div><b>${esc(exName(x.id))}</b><small>${x.p?`${kg(x.p.s.maxKg)} kg × ${x.p.s.repsAtMax} → `:''}${kg(x.c.maxKg)} kg × ${x.c.repsAtMax}</small></div><div class="tg">${x.tags.map(t=>`<span class="${t[1]}">${esc(t[0])}</span>`).join('')||'<span style="background:var(--card);color:var(--mute)">stabile</span>'}</div></div>`).join('')}</div>`:'<p class="rp-empty">Nessun allenamento in questa settimana.</p>';
+    h+=`<div class="rp-h">Gruppo per gruppo</div><p class="hint" style="margin:-2px 0 8px;font-size:13px">Serie fatte ogni settimana (se sono meno del solito, ha saltato una seduta). Tocca un gruppo per vedere i suoi esercizi uno per uno.</p><div class="rp-groups">`;
     groups.forEach(g=>{const v=gStats(g);const cur=v[W].v,prv=v[pW]?v[pW].v:0;const open=state.open===g;
-      h+=`<button class="rp-g" data-rg="${esc(g)}" aria-expanded="${open}"><div class="t"><b>${esc(g)}</b>${prv||cur?`<span class="${cur>=prv?'up':'dn'}">${cur} serie ${cur!==prv?`(${sign(cur-prv)})`:''}</span>`:''}</div><small>${(()=>{const vv=inW(W).filter(l=>grp(l.exercise_id)===g);const vp=inW(pW).filter(l=>grp(l.exercise_id)===g);const a=vv.reduce((x,l)=>x+l.kg*l.reps,0),b=vp.reduce((x,l)=>x+l.kg*l.reps,0);const p=pct(a,b);return a?`Volume ${kg(a)} kg${p!=null&&isFinite(p)?' · '+sign(p)+'%':''}`:'Non allenato questa settimana'})()}</small>${bars(v,W,'Serie per settimana di '+g)}</button>`;
+      h+=`<button class="rp-g" data-rg="${esc(g)}" aria-expanded="${open}"><div class="t"><b>${esc(g)}</b>${cur?`<span style="color:var(--mute)">${cur} serie</span>`:''}</div><small>${(()=>{const vv=inW(W).filter(l=>grp(l.exercise_id)===g);const vp=inW(pW).filter(l=>grp(l.exercise_id)===g);const a=vv.reduce((x,l)=>x+l.kg*l.reps,0),b=vp.reduce((x,l)=>x+l.kg*l.reps,0);const p=pct(a,b);return a?`Volume ${kg(a)} kg${p!=null&&isFinite(p)?' · '+sign(p)+'%':''}`:'Non allenato questa settimana'})()}</small>${bars(v,W,'Serie per settimana di '+g)}</button>`;
       if(open){h+=`<div class="rp-exs">${exIds.filter(id=>grp(id)===g).map(id=>{const pts=[];sessions.slice().sort((a,b)=>new Date(a.started_at)-new Date(b.started_at)).forEach(s=>{const ls=L.filter(l=>l.session_id===s.id&&l.exercise_id===id);if(!ls.length)return;const best=ls.slice().sort((a,b)=>e1(+b.kg,+b.reps)-e1(+a.kg,+a.reps))[0];pts.push({y:Math.round(e1(+best.kg,+best.reps)*2)/2,t:`${new Date(s.started_at).toLocaleDateString('it-IT',{day:'numeric',month:'short'})}: serie migliore ${kg(+best.kg)} kg × ${best.reps}`,d:new Date(s.started_at).toLocaleDateString('it-IT',{day:'numeric',month:'short'}),hl:wi(new Date(s.started_at))===W})});
           const c=S[id][W];const wl=inW(W).filter(l=>l.exercise_id===id).sort((a,b)=>a.t-b.t||a.set_index-b.set_index);
           return `<div class="rp-ex">${typeof thumb==='function'?thumb(fxOf[id]):''}<div><b>${esc(exName(id))}</b><div class="m">Massimale stimato per seduta (unisce peso e ripetizioni)</div>${line(pts.slice(-12),'Massimale stimato di '+exName(id),' kg')}<div class="sets">${c?'Questa settimana: '+wl.map(l=>kg(l.kg)+'×'+l.reps).join(' · '):'Non fatto questa settimana'}</div>${typeof XN!=='undefined'?`<button class="xnb" data-rxn="${esc(id)}">${XN.chips(notes[id])}</button>`:''}</div></div>`}).join('')}</div>`}});
