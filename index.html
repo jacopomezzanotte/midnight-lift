@@ -87,7 +87,12 @@ h2.sec{font-size:22px;margin:18px 0 8px;color:var(--mute)}
 @media(max-width:440px){.sh,.st{grid-template-columns:20px minmax(0,1fr) 94px 86px 42px;gap:5px}.stp button{min-width:26px}.st .prev{font-size:12px}.ex{padding:10px}}
 .restbar{position:fixed;left:0;right:0;bottom:0;background:var(--acc);color:#fff;display:none;align-items:center;gap:10px;padding:12px 16px calc(12px + var(--safe-b));z-index:35;font-weight:700}
 .restbar.on{display:flex}
-.restbar .t{font:700 28px 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums}
+.restbar{flex-wrap:wrap;overflow:hidden}.rbar{position:absolute;left:0;top:0;height:4px;background:#fff;opacity:.85;width:100%;transform-origin:left;transition:transform .25s linear}
+.restbar .rt{background:none;border:0;padding:0;min-height:0;text-align:left;display:grid;line-height:1;color:#fff}
+.restbar .rt small{font:600 12px Barlow,sans-serif;opacity:.9}.restbar .rt b{font:700 30px 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums}
+.restbar>button:not(.rt){padding:0 12px;font-size:15px}
+.rchips{flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap;padding-top:6px}.rchips[hidden]{display:none}
+.rchips button{min-height:38px;padding:0 12px;font-size:14px}.rchips button[aria-pressed=true]{background:#fff;color:var(--acc)}
 .restbar button{background:#ffffff26;border-color:transparent;color:#fff;min-height:40px}
 .workout-on body,.workout-on{padding-bottom:calc(80px + var(--safe-b))}
 /* progress */
@@ -152,7 +157,10 @@ h2.sec{font-size:22px;margin:18px 0 8px;color:var(--mute)}
   <button data-tab="prog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19l5-6 4 3 7-9"/></svg>Progressi</button>
 </nav>
 
-<div class="restbar" id="rest"><span>Recupero</span><span class="t" id="restT">1:30</span><span class="sp"></span><button id="restPlus">+15"</button><button id="restSkip">Salta</button></div>
+<div class="restbar" id="rest" role="timer" aria-live="off"><i class="rbar" id="restBar"></i>
+  <button class="rt" id="restT" aria-label="Cambia la durata del recupero"><small>Recupero ▾</small><b id="restV">1:30</b></button><span class="sp"></span>
+  <button id="restMinus" aria-label="Togli 15 secondi">−15"</button><button id="restPlus" aria-label="Aggiungi 15 secondi">+15"</button><button id="restSkip">Salta</button>
+  <div class="rchips" id="restChips" hidden></div></div>
 
 <div class="modal" id="mod"><div id="modBox"></div></div>
 
@@ -253,10 +261,17 @@ $('#wList').addEventListener('click',e=>{const exEl=e.target.closest('[data-x]')
   if(b.hasAttribute('data-ck')){if(!s.done&&(!(+s.reps>0))){toast('Inserisci le ripetizioni');return}s.done=!s.done;st.classList.toggle('done',s.done);saveDraft();if(s.done){navigator.vibrate&&navigator.vibrate(30);const nextPair=x.pair&&W.ex.find(y=>y.id===x.pair);startRest(nextPair||!x.rest||x.rest==='—'?0:parseRest(x.rest))}}
 });
 $('#wList').addEventListener('input',e=>{const inp=e.target.closest('[data-in]');if(!inp)return;const x=W.ex[+inp.closest('[data-x]').dataset.x],s=x.sets[+inp.closest('[data-s]').dataset.s];const v=inp.value.replace(',','.');s[inp.dataset.in]=v===''?'':+v;saveDraft()});
-function startRest(sec){stopRest();if(!sec)return;restEnd=Date.now()+sec*1000;$('#rest').classList.add('on');tickRest();restI=setInterval(tickRest,250)}
-function tickRest(){const left=(restEnd-Date.now())/1000;if(left<=0){stopRest();navigator.vibrate&&navigator.vibrate([200,100,200]);toast('Recupero finito');return}$('#restT').textContent=fmtDur(left)}
+let restTot=0;
+function startRest(sec){stopRest();if(!sec)return;restTot=sec;restEnd=Date.now()+sec*1000;$('#restChips').hidden=true;$('#rest').classList.add('on');tickRest();restI=setInterval(tickRest,250)}
+function tickRest(){const left=(restEnd-Date.now())/1000;if(left<=0){stopRest();navigator.vibrate&&navigator.vibrate([200,100,200]);toast('Recupero finito: vai con la prossima serie');return}$('#restV').textContent=fmtDur(Math.ceil(left));$('#restBar').style.transform=`scaleX(${Math.max(0,Math.min(1,left/restTot))})`}
 function stopRest(){clearInterval(restI);$('#rest').classList.remove('on')}
-$('#restPlus').onclick=()=>{restEnd+=15000;tickRest()};$('#restSkip').onclick=stopRest;
+$('#restPlus').onclick=()=>{restEnd+=15000;restTot=Math.max(restTot,(restEnd-Date.now())/1000);tickRest()};
+$('#restMinus').onclick=()=>{restEnd-=15000;tickRest()};
+$('#restSkip').onclick=stopRest;
+const REST_OPTS=[30,45,60,75,90,120,150,180,240];
+$('#restT').onclick=()=>{const c=$('#restChips');if(!c.hidden){c.hidden=true;return}const left=Math.round((restEnd-Date.now())/1000);
+  c.innerHTML=REST_OPTS.map(v=>`<button data-rs="${v}" aria-pressed="${Math.abs(v-restTot)<1}">${v<60?v+'"':Math.floor(v/60)+"'"+(v%60?(v%60)+'"':'')}</button>`).join('');c.hidden=false};
+$('#restChips').addEventListener('click',e=>{const b=e.target.closest('[data-rs]');if(!b)return;const v=+b.dataset.rs;restTot=v;restEnd=Date.now()+v*1000;$('#restChips').hidden=true;tickRest()});
 $('#wBack').onclick=()=>{toast('Allenamento in pausa: lo ritrovi quando riapri');document.documentElement.classList.remove('workout-on');clearInterval(timerI);stopRest();renderHome();tab('home');showResume()};
 function showResume(){if(!W)return;$('#recent').insertAdjacentHTML('beforebegin','');const btn=document.createElement('button');btn.className='pri';btn.style.cssText='width:100%;margin:6px 0 10px';btn.textContent=`Riprendi: ${W.label}`;btn.onclick=()=>{btn.remove();openWorkout()};$('#days').before(btn)}
 $('#wCancel').onclick=()=>modal(`<h3>Annullare l'allenamento?</h3><p class="hint">Le serie segnate oggi non verranno salvate.</p><div class="acts"><button data-close>No</button><button class="pri" id="cancelYes">Sì, annulla</button></div>`,()=>{$('#cancelYes').onclick=()=>{closeModal();closeWorkout()}});

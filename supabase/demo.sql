@@ -24,7 +24,7 @@ begin
       for it in select * from jsonb_array_elements(d->'items') loop
         h := abs(hashtext(it->>'id')) % 4;
         base := 10 + (abs(hashtext(it->>'id' || 'b')) % 8) * 5 + case when (it->>'multi')::boolean then 25 else 0 end;
-        nsets := (it->>'sets')::int + case when h = 1 and w = 2 then 1 else 0 end;   -- alcuni aggiungono una serie
+        nsets := (it->>'sets')::int;   -- l'atleta fa le serie della scheda
         for k in 0..nsets-1 loop
           kgv := base; rp := 8 - k/2;
           if h = 0 then kgv := base + 2.5*w;                  -- progressione di carico
