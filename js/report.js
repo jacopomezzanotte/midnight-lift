@@ -19,8 +19,8 @@
     return `<svg class="rp-bars" viewBox="0 0 ${W} ${H+14}" width="100%" role="img" aria-label="${esc(label)}">${vals.map((v,i)=>{const h=Math.max(v.v?3:1,Math.round((H-T-2)*v.v/mx));const x=i*(bw+4);
       return `<rect x="${x.toFixed(1)}" y="${H-h}" width="${bw.toFixed(1)}" height="${h}" rx="2" class="${i===cur?'on':''}"><title>${esc(v.l)}: ${v.v} serie</title></rect>${i===cur?`<text x="${(x+bw/2).toFixed(1)}" y="${H-h-3}" text-anchor="middle">${v.v}</text>`:''}`}).join('')}
       <line x1="0" x2="${W}" y1="${H+.5}" y2="${H+.5}" class="ax"/><text x="0" y="${H+12}" class="lb">${esc(vals[0].l)}</text><text x="${W}" y="${H+12}" text-anchor="end" class="lb">${esc(vals[n-1].l)}</text></svg>`}
-  function line(pts,label,unit){if(!pts.length)return '';const W=300,H=86,P=26;const ys=pts.map(p=>p.y);let lo=Math.min(...ys),hi=Math.max(...ys);if(hi-lo<1){hi+=1;lo-=1}
-    const X=i=>pts.length===1?W/2:P+(W-2*P)*i/(pts.length-1),Y=v=>10+(H-26)*(1-(v-lo)/(hi-lo));
+  function line(pts,label,unit){if(!pts.length)return '';const W=300,H=96,P=26;const ys=pts.map(p=>p.y);let lo=Math.min(...ys),hi=Math.max(...ys);if(hi-lo<1){hi+=1;lo-=1}
+    const X=i=>pts.length===1?W/2:P+(W-2*P)*i/(pts.length-1),Y=v=>22+(H-38)*(1-(v-lo)/(hi-lo));
     const d=pts.map((p,i)=>`${i?'L':'M'}${X(i).toFixed(1)},${Y(p.y).toFixed(1)}`).join('');
     return `<svg class="rp-line" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(label)}"><path d="${d}" class="ln"/>${pts.map((p,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${p.hl?4.5:3}" class="${p.hl?'on':''}"><title>${esc(p.t)}</title></circle>`).join('')}
       <text x="${X(0).toFixed(1)}" y="${(Y(pts[0].y)-8).toFixed(1)}" text-anchor="${pts.length===1?'middle':'start'}" class="vl">${kg(pts[0].y)}${unit}</text>${pts.length>1?`<text x="${X(pts.length-1).toFixed(1)}" y="${(Y(pts[pts.length-1].y)-8).toFixed(1)}" text-anchor="end" class="vl">${kg(pts[pts.length-1].y)}${unit}</text>`:''}

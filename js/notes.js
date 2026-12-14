@@ -30,7 +30,8 @@
 .xnchip i{font-style:normal;color:var(--mute,#9a9a9f)}
 .xnchip.add{color:var(--acc,#ff5a3d);background:transparent;border:1px dashed var(--acc,#ff5a3d)}`;
   let st=null;
-  function ensure(){if(document.getElementById('xnBack'))return;const s=document.createElement('style');s.textContent=css;document.head.appendChild(s);
+  (function(){const s=document.createElement('style');s.textContent=css;(document.head||document.documentElement).appendChild(s)})();
+  function ensure(){if(document.getElementById('xnBack'))return;
     const d=document.createElement('div');d.id='xnBack';d.className='xn-back';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.innerHTML='<div class="xn" id="xnBox"></div>';document.body.appendChild(d);
     d.addEventListener('click',e=>{if(e.target===d)close()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&d.classList.contains('on'))close()})}
   function close(){const d=document.getElementById('xnBack');if(d)d.classList.remove('on')}
