@@ -15,7 +15,7 @@ var base=new URL('./',location.href).href,start=base+(t?'?i='+encodeURIComponent
 var m={name:'Midnight Lift',short_name:'Midnight Lift',start_url:start,scope:base,display:'standalone',background_color:'#0f0f10',theme_color:'#0f0f10',icons:[{src:base+'icons/icon-192.png',sizes:'192x192',type:'image/png'},{src:base+'icons/icon-512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
 var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'}));document.head.appendChild(l)})();
 </script>
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -114,14 +114,15 @@ h2.sec{font-size:22px;margin:18px 0 8px;color:var(--mute)}
 .stats small{color:var(--mute);font-size:12px}
 .pr{color:var(--acc);font-weight:700}
 </style>
+<link rel="stylesheet" href="css/glass.css?v=1">
 </head>
 <body>
 <div class="wrap">
 
-<section class="view on" id="v-load"><div class="center"><div><h1>Midnight <span style="color:var(--acc)">Lift</span></h1><p class="hint">Caricamento…</p></div></div></section>
+<section class="view on" id="v-load"><div class="center"><div><img class="brand-big" src="icons/logo.svg" alt=""><h1>Midnight <span style="color:var(--acc)">Lift</span></h1><p class="hint">Caricamento…</p></div></div></section>
 
 <section class="view" id="v-none"><div class="center"><div>
-  <h1>Midnight <span style="color:var(--acc)">Lift</span></h1>
+  <img class="brand-big" src="icons/logo.svg" alt=""><h1>Midnight <span style="color:var(--acc)">Lift</span></h1>
   <p class="hint" id="noneMsg">Per vedere la tua scheda apri il link che ti ha mandato il tuo coach.</p>
   <button class="pri" id="pasteLink" style="margin-top:14px">Incolla il link del coach</button>
   <p class="hint" style="font-size:13px">Copia il link dal messaggio del coach (tienilo premuto → Copia), poi tocca il tasto qui sopra.</p>
@@ -129,7 +130,7 @@ h2.sec{font-size:22px;margin:18px 0 8px;color:var(--mute)}
 </div></div></section>
 
 <section class="view" id="v-home">
-  <div class="top"><h1 id="hello">La tua scheda</h1></div>
+  <div class="top brand"><img src="icons/logo.svg" alt="Midnight Lift"><h1 id="hello">La tua scheda</h1></div>
   <p class="hint" id="planInfo"></p>
   <div id="a2hSlot"></div>
   <div class="days" id="days"></div>

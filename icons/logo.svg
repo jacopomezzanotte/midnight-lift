@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs>
+<linearGradient id="a1bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#23232b"/><stop offset="1" stop-color="#09090c"/></linearGradient>
+<radialGradient id="a1glow" cx=".5" cy=".42" r=".5"><stop offset="0" stop-color="#ff5a3d" stop-opacity=".45"/><stop offset="1" stop-color="#ff5a3d" stop-opacity="0"/></radialGradient>
+<radialGradient id="a1moon" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffd2c4"/><stop offset=".35" stop-color="#ff7a57"/><stop offset=".8" stop-color="#e2401f"/><stop offset="1" stop-color="#8f2512"/></radialGradient>
+<mask id="a1cut"><rect width="200" height="200" fill="#fff"/><circle cx="122" cy="68" r="46" fill="#000"/></mask>
+<linearGradient id="a1bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#b9b9c2"/><stop offset="1" stop-color="#6d6d76"/></linearGradient>
+<linearGradient id="a1plate" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3b3b44"/><stop offset=".5" stop-color="#1b1b21"/><stop offset="1" stop-color="#2b2b33"/></linearGradient>
+</defs><rect width="200" height="200" rx="44" fill="url(#a1bg)"/><rect x="1" y="1" width="198" height="198" rx="43" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="2"/><circle cx="100" cy="86" r="80" fill="url(#a1glow)"/>
+<circle cx="96" cy="88" r="54" fill="url(#a1moon)" mask="url(#a1cut)"/>
+<path d="M62 58 A54 54 0 0 1 96 34" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
+<rect x="28" y="132" width="144" height="9" rx="4.5" fill="url(#a1bar)"/>
+<rect x="36" y="112" width="16" height="50" rx="5" fill="url(#a1plate)" stroke="#ff5a3d" stroke-width="2"/>
+<rect x="54" y="119" width="11" height="36" rx="4" fill="url(#a1plate)" stroke="#ff5a3d" stroke-opacity=".7" stroke-width="1.5"/>
+<rect x="148" y="112" width="16" height="50" rx="5" fill="url(#a1plate)" stroke="#ff5a3d" stroke-width="2"/>
+<rect x="135" y="119" width="11" height="36" rx="4" fill="url(#a1plate)" stroke="#ff5a3d" stroke-opacity=".7" stroke-width="1.5"/>
+<rect x="38" y="114" width="4" height="46" rx="2" fill="#fff" fill-opacity=".18"/>
+<rect x="150" y="114" width="4" height="46" rx="2" fill="#fff" fill-opacity=".18"/>
+<circle cx="148" cy="44" r="2.2" fill="#fff" fill-opacity=".8"/><circle cx="160" cy="70" r="1.5" fill="#fff" fill-opacity=".6"/></svg>

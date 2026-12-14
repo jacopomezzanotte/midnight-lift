@@ -41,10 +41,11 @@ textarea{min-height:140px;font-size:17px}
 .moon{font-size:56px;margin-bottom:6px}
 .cnt{color:var(--mute);font-size:13px;margin-left:auto}
 </style>
+<link rel="stylesheet" href="css/glass.css?v=1">
 </head>
 <body>
 <div class="wrap">
-  <div class="bar"><div class="row"><h1>Midnight <b>Lift</b></h1><span class="cnt" id="cnt"></span></div><div class="prog"><i id="pg"></i></div></div>
+  <div class="bar"><div class="row brand"><img src="icons/logo.svg" alt="" style="width:30px;height:30px;border-radius:8px"><h1>Midnight <b>Lift</b></h1><span class="cnt" id="cnt"></span></div><div class="prog"><i id="pg"></i></div></div>
   <main id="main"><div class="center"><p>Caricamento…</p></div></main>
 </div>
 <div class="foot" id="foot" hidden><div class="wrap"><button class="back" id="bBack" aria-label="Indietro">‹</button><button class="pri" id="bNext">Avanti</button></div></div>
@@ -74,11 +75,11 @@ async function boot(){
   if(r.data.submitted&&!Object.keys(A).length){A=r.data.answers||{};done(true);return}
   render();
 }
-function fail(m){$('#main').innerHTML=`<div class="center"><div><div class="moon">🌙</div><h2>Ops</h2><p>${esc(m)}</p></div></div>`}
+function fail(m){$('#main').innerHTML=`<div class="center"><div><img class="brand-big" src="icons/logo.svg" alt=""><h2>Ops</h2><p>${esc(m)}</p></div></div>`}
 function render(){
   const L=list();$('#foot').hidden=false;
   if(i<0){$('#pg').style.width='0';$('#cnt').textContent='';
-    $('#main').innerHTML=`<div class="center"><div><div class="moon">🌙</div><h2>Ciao${name?' '+esc(name):''}!</h2><p>Prima di preparare la tua scheda voglio conoscere com'era il tuo allenamento finora.</p><p>Sono ${L.length} domande, circa 3 minuti. Basta toccare le risposte: non devi scrivere nulla.</p></div></div>`;
+    $('#main').innerHTML=`<div class="center"><div><img class="brand-big" src="icons/logo.svg" alt=""><h2>Ciao${name?' '+esc(name):''}!</h2><p>Prima di preparare la tua scheda voglio conoscere com'era il tuo allenamento finora.</p><p>Sono ${L.length} domande, circa 3 minuti. Basta toccare le risposte: non devi scrivere nulla.</p></div></div>`;
     $('#bBack').hidden=true;$('#bNext').textContent='Iniziamo';$('#bNext').disabled=false;return}
   if(i>=L.length){review();return}
   const q=L[i];$('#bBack').hidden=false;
