@@ -48,6 +48,7 @@ button.ghost{background:transparent;border-color:transparent}
   <button id="bDup">Duplica</button>
   <button id="bDel">Elimina</button>
   <button id="bUndo" title="Annulla (Ctrl+Z)">Annulla</button>
+  <button id="bImp">Incolla scheda</button>
   <button id="bCopy">Copia scheda</button>
   <button id="bApp">‹ Pagina coach</button>
   <span class="st" id="st">Caricamento…</span>
@@ -157,6 +158,7 @@ button.ghost{background:transparent;border-color:transparent}
 .ph.plus{display:flex;align-items:center;justify-content:center;font-size:34px;color:var(--mute);background:var(--line)}
 .pop{position:fixed;inset:0;background:rgb(0 0 0/.5);display:none;z-index:12;padding:16px;align-items:center;justify-content:center}
 .pop.on{display:flex}
+.impd{margin:6px 0}.impd ul{margin:4px 0 0;padding-left:18px}.impd li{margin:2px 0}#impT{width:100%;font:inherit;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:inherit}
 .pop>div{background:var(--card);border-radius:12px;padding:18px;width:100%;max-width:460px;display:grid;gap:12px;max-height:90vh;overflow:auto}
 .pop h3{font-size:26px}
 .pop .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
@@ -263,6 +265,13 @@ tfoot td{font-weight:700;border-bottom:0}
   <h3 id="spT"></h3><p class="hint" style="margin:0">Serie in ogni giorno di allenamento. Con 0 l'esercizio quel giorno non c'è.</p>
   <div id="spRows"></div>
   <div class="acts"><button id="spAuto">Torna automatico</button><button id="spOk" class="pri">Fatto</button></div>
+</div></div>
+<div id="imp" class="pop" role="dialog" aria-modal="true" aria-labelledby="impH"><div style="max-width:620px">
+  <h3 id="impH">Incolla una scheda</h3>
+  <button class="pri" id="impPaste">Incolla dagli appunti</button>
+  <textarea id="impT" rows="7" placeholder="Oppure tieni premuto qui e scegli Incolla" aria-label="Testo della scheda"></textarea>
+  <div id="impV" aria-live="polite"></div>
+  <div class="acts"><button id="impNo">Annulla</button><button class="pri" id="impOk" disabled>Crea la scheda</button></div>
 </div></div>
 <div id="samep" class="pop" role="dialog" aria-modal="true" aria-labelledby="smT"><div>
   <h3 id="smT"></h3><p class="hint" id="smP" style="margin:0"></p>
@@ -561,6 +570,92 @@ function schedaFromQ(a,base){
   return Object.assign({},base||{},{notes,days,cap,minRest:1,notAfter:[],same:[],groups:out,reqs:[],manual:{},dayPlan:{},fromQ:new Date().toISOString()});
 }
 
+/* ---------- incolla una scheda copiata ---------- */
+const IMP_G=[
+  [/hip ?thrust|glute|slanci|kickback|ponte glut|glute bridge/i,'Glutei'],
+  [/addutt|adductor|adduzione/i,'Adduttori'],[/abdutt|abductor|abduzione/i,'Abduttori'],
+  [/leg ?curl|curl femoral|femoral|rumeno|romanian|rdl|stiff|good ?morning|nordic|hamstring|hyper ?ext|iperestens/i,'Femorali'],
+  [/calf|polpacc/i,'Polpacci'],
+  [/squat|pressa|leg ?press|leg ?ext|affond|lunge|bulgar|step ?up|hack|pendulum|sissy/i,'Quadricipiti'],
+  [/stacco|deadlift/i,'Femorali'],
+  [/croci invers|reverse fly|rear ?del|face ?pull|delt\w* post|posterior|aperture inverse/i,'Deltoide posteriore'],
+  [/alzat\w* lateral|aperture lateral|lateral raise|y ?raise|alzata a y|delt\w* lateral|lateral/i,'Deltoide laterale'],
+  [/lento|military|shoulder press|overhead press|arnold|alzat\w* frontal|front raise|spinte? (con )?manubri sopra|delt\w* ant/i,'Deltoide anteriore'],
+  [/shrug|scrollat|trapez/i,'Trapezi'],
+  [/pull ?down|lat ?machine|trazion|pull ?up|chin ?up|pullover|dorsal|\blat\b/i,'Dorsali'],
+  [/rematore|\brow\b|rowing|t-?bar|pulley|seal row/i,'Schiena'],
+  [/panca|bench|chest|croci|fly|pec ?deck|piegament|push ?up|petto|dip(s)? (alle )?parallele|multi ?flight/i,'Petto'],
+  [/push ?down|pushdown|french|skull|tricip|estension\w* (dei )?tric|kick ?back tric|dip|jm press|presa stretta/i,'Tricipiti'],
+  [/curl|bicip|hammer|martello|scott|preacher/i,'Bicipiti'],
+  [/crunch|addom|\babs?\b|plank|leg raise|sollevamento gambe|ab wheel|russian|core/i,'Addome'],
+  [/avambracc|wrist|polso/i,'Avambracci']
+];
+const IMP_D=[[/^(lunedì|lunedi|lun|monday|mon)(?=$|[^a-zà-ù])/i,0],[/^(martedì|martedi|mar|tuesday|tue)(?=$|[^a-zà-ù])/i,1],[/^(mercoledì|mercoledi|mer|wednesday|wed)(?=$|[^a-zà-ù])/i,2],[/^(giovedì|giovedi|gio|thursday|thu)(?=$|[^a-zà-ù])/i,3],[/^(venerdì|venerdi|ven|friday|fri)(?=$|[^a-zà-ù])/i,4],[/^(sabato|sab|saturday|sat)(?=$|[^a-zà-ù])/i,5],[/^(domenica|dom|sunday|sun)(?=$|[^a-zà-ù])/i,6]];
+const IMP_SPREAD={1:[0],2:[0,3],3:[0,2,4],4:[0,1,3,4],5:[0,1,2,3,4],6:[0,1,2,3,4,5],7:[0,1,2,3,4,5,6]};
+function impRest(t){const mm=t.match(/(\d{1,2})\s*['’′]\s*(\d{2})(?!\d)/);if(mm){const sec=+mm[1]*60+ +mm[2];const o=[[60,"1'"],[75,"1'15\""],[90,"1'30\""],[120,"2'"],[150,"2'30\""],[180,"3'"],[240,"4'"],[300,"5'"]];let b=o[0];for(const x of o)if(Math.abs(x[0]-sec)<Math.abs(b[0]-sec))b=x;return b[1]}let m=t.match(/(?:rec(?:upero)?|rest|pausa|riposo)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*(''|"|”|″|sec|s\b|secondi|'|’|′|min|m\b|minuti)?/i)||t.match(/(\d+(?:[.,]\d+)?)\s*(''|"|”|″|sec\b|secondi|min\b|minuti|'|’|′)\s*(?:di\s*)?(?:rec|recupero|rest|pausa)?/i);
+  if(!m)return'';let v=parseFloat(m[1].replace(',','.'));const u=(m[2]||'').toLowerCase();let sec=/min|^m$|^'$|^’$|^′$/.test(u)?v*60:/sec|^s$|''|"|”|″|second/.test(u)?v:(v<=6?v*60:v);
+  const opts=[[30,'30"'],[45,'45"'],[60,"1'"],[75,"1'15\""],[90,"1'30\""],[120,"2'"],[150,"2'30\""],[180,"3'"],[240,"4'"],[300,"5'"]];let best=opts[0];for(const o of opts)if(Math.abs(o[0]-sec)<Math.abs(best[0]-sec))best=o;return best[1]}
+function impReps(r){r=r.replace(/\s/g,'').replace(/[\/–—]/g,'-');if(/max|cedimento|amrap/i.test(r))return'Max';const m=r.match(/^(\d+)(?:-(\d+))?/);if(!m)return'';const a=+m[1],b=m[2]?+m[2]:a;const s=b===a?String(a):a+'-'+b;
+  if(REPS.includes(s))return s;let best=REPS[0],bd=1e9;for(const R of REPS){const q=R.match(/(\d+)-(\d+)/);if(!q)continue;const d=Math.abs(+q[1]-a)+Math.abs(+q[2]-b)+0.1*Math.abs((+q[1]+ +q[2])/2-(a+b)/2);if(d<bd){bd=d;best=R}}return best}
+function impParse(txt){
+  txt=String(txt||'');
+  // 1) scheda esportata dall'app (JSON)
+  try{const j=JSON.parse(txt);if(j&&Array.isArray(j.days)){return{days:j.days.map(d=>({d:d.d,label:d.label,items:(d.items||[]).map(i=>({name:i.name,group:i.group,sets:+i.sets||1,reps:i.reps||'',rest:i.rest||'',multi:!!i.multi,fx:i.fx}))})),json:true}}}catch(_){}
+  const lines=txt.split(/\r?\n/).map(l=>l.replace(/^[\s>*•\-–—·▪●◦‣⁃]+/,'').replace(/^\d{1,2}\s*[.)]\s+/,'').replace(/[*_`#]+/g,'').trim());
+  const days=[];let cur=null,last=null,unnamed=0,pend=null;
+  const newDay=(label,d)=>{cur={d,label,items:[]};days.push(cur);last=null};
+  for(let raw of lines){if(!raw)continue;const l=raw.replace(/\s+/g,' ');const low=l.toLowerCase();
+    // intestazione del giorno
+    if(!/^(serie|set)\s*\d/i.test(l))pend=null;
+    const dd=IMP_D.find(([r])=>r.test(low));
+    const hdr=dd&&l.length<60&&!/\d+\s*[x×]\s*\d/i.test(l);
+    if(hdr){newDay(l.replace(/[:\-–]+$/,''),dd[1]);continue}
+    if(/^(giorno|day|allenamento|workout|seduta|sessione|scheda|routine)\s*([a-z]|\d+)\b/i.test(l)&&l.length<60&&!/\d+\s*[x×]\s*\d/i.test(l)){newDay(l.replace(/[:\-–]+$/,''),null);continue}
+    if(/^(push|pull|legs?|gambe|upper|lower|petto|dorso|schiena|spalle|braccia|full ?body|a|b|c|d)\s*(day|\d)?\s*[:\-–]?\s*$/i.test(l)){newDay(l.replace(/[:\-–]+$/,''),null);continue}
+    // righe di serie stile Hevy: "Serie 1: 80 kg x 8"
+    const hv=l.match(/^(serie|set)\s*\d+\s*[:\-]?\s*(?:(\d+(?:[.,]\d+)?)\s*kg\s*[x×]\s*)?(\d+)/i);
+    if(hv&&pend){if(!cur)newDay('Giorno 1',null);last=pend;cur.items.push(last);pend=null}
+    if(hv&&last){last.sets=(last._hv?last.sets:0)+1;last._hv=true;const r=+hv[3];last._r=last._r||[];last._r.push(r);continue}
+    // esercizio: nome + 4x8 / 4 x 8-10 / 3 serie da 10 / 3x10/12
+    let m=l.match(/^(.*?)[\s:,(\-–]*?(\d{1,2})\s*(?:[x×*]|serie\s*(?:da|x)?|sets?\s*(?:of|x)?)\s*(\d{1,3}(?:\s*[-/–]\s*\d{1,3})?|max|cedimento|amrap)(.*)$/i);
+    let name,sets,reps,rest;
+    if(m&&m[1].replace(/[^a-zà-ù]/gi,'').length>=3){name=m[1];sets=+m[2];reps=impReps(m[3]);rest=impRest(m[4]||'')}
+    else{const n2=l.replace(/\(.*?\)/g,'').trim();
+      if(/^(note|nota|riscaldamento|warm ?up|cardio|stretching|defaticamento|recupero|rest|riposo)\b/i.test(n2))continue;
+      if(n2.replace(/[^a-zà-ù]/gi,'').length<3||n2.length>70)continue;
+      const looks=IMP_G.some(([r])=>r.test(n2))||LIBRARY.some(x=>x[0].toLowerCase()===n2.toLowerCase());name=l;sets=0;reps='';rest=impRest(l);if(!looks){pend={name:l.replace(/\s*(?:rec(?:upero)?|rest)\b.*$/i,'').trim(),sets:0,reps:'',rest};continue}}
+    name=name.replace(/\s*(?:rec(?:upero)?|rest)\b.*$/i,'').replace(/[\s:,(\-–]+$/,'').replace(/\(\s*$/,'').trim();
+    if(!name)continue;
+    if(!cur)newDay('Giorno 1',null);
+    last={name,sets,reps,rest};cur.items.push(last)}
+  days.forEach(d=>d.items.forEach(i=>{if(i._r&&!i.reps){const a=Math.min(...i._r),b=Math.max(...i._r);i.reps=impReps(a===b?String(a):a+'-'+b)}if(!i.sets)i.sets=3;delete i._r;delete i._hv}));
+  const real=days.filter(d=>d.items.length);
+  // giorni senza nome della settimana: distribuiti
+  const free=real.filter(d=>d.d==null);if(free.length){const used=new Set(real.filter(d=>d.d!=null).map(d=>d.d));const pool=(IMP_SPREAD[real.length]||[0,1,2,3,4,5,6]).filter(x=>!used.has(x));const rest=[0,1,2,3,4,5,6].filter(x=>!used.has(x)&&!pool.includes(x));free.forEach((d,k)=>{d.d=pool[k]??rest.shift()??k})}
+  // due blocchi sullo stesso giorno: uniti
+  const by={};real.forEach(d=>{if(by[d.d]){by[d.d].items.push(...d.items)}else by[d.d]=d});
+  return{days:Object.values(by).sort((a,b)=>a.d-b.d)}}
+function impGroup(name,given){if(given)return given;for(const [r,g] of IMP_G)if(r.test(name))return g;const m=LIBRARY.find(x=>x[0].toLowerCase()===name.trim().toLowerCase());if(m)return m[1]==='Spalle'?'Deltoide laterale':m[1];return'Altri esercizi'}
+function impBuild(p,base){
+  const groups=[],gBy={},exBy={},manual={};const days=[false,false,false,false,false,false,false];let cap=0;
+  p.days.forEach(d=>{days[d.d]=true;let tot=0;manual[d.d]=[];
+    d.items.forEach(it=>{const gname=impGroup(it.name,it.group);let g=gBy[gname];if(!g){g=gBy[gname]={id:rid(),name:gname,freq:1,region:'auto',ex:[]};groups.push(g)}
+      const key=gname+'|'+it.name.trim().toLowerCase();let e=exBy[key];
+      if(!e){e=exBy[key]={id:rid(),name:it.name.trim(),sets:0,freq:0,reps:it.reps||'8-12',rest:it.rest||(Q_MULTI.test(it.name)?"2'":"1'30\""),multi:it.multi!=null?!!it.multi:Q_MULTI.test(it.name),pair:'',dmap:{}};if(it.fx!=null)e.fx=it.fx;g.ex.push(e)}
+      e.dmap[d.d]=(e.dmap[d.d]||0)+it.sets;tot+=it.sets;if(!manual[d.d].includes(e.id))manual[d.d].push(e.id)});
+    cap=Math.max(cap,tot)});
+  groups.forEach(g=>{g.ex.forEach(e=>{const ds=Object.keys(e.dmap);e.freq=ds.length;e.sets=ds.reduce((a,k)=>a+e.dmap[k],0)});g.freq=Math.max(...g.ex.map(e=>e.freq))});
+  return Object.assign({},base||{},{days,cap:Math.max(cap,6),minRest:0,notAfter:[],same:[],groups,reqs:[],manual,dayPlan:{},imported:new Date().toISOString()})}
+function openImp(){$('#impT').value='';impPrev();$('#imp').classList.add('on');setTimeout(()=>$('#impT').focus(),50)}
+function closeImp(){$('#imp').classList.remove('on')}
+function impPrev(){const t=$('#impT').value;const box=$('#impV');if(!t.trim()){box.innerHTML='<p class="hint">Incolla qui la scheda: da WhatsApp, Note, Hevy, un PDF o un\'altra app. Riconosco giorni, esercizi, serie × ripetizioni e recupero.</p>';$('#impOk').disabled=true;return}
+  const p=impParse(t);const n=p.days.reduce((a,d)=>a+d.items.length,0);$('#impOk').disabled=!n;
+  box.innerHTML=n?p.days.map(d=>`<div class="impd"><b>${DAYS_LONG[d.d]}</b>${d.label&&!IMP_D.some(([r])=>r.test(d.label.toLowerCase()))?` <span class="hint">(${esc(d.label)})</span>`:''}<ul>${d.items.map(i=>`<li>${esc(i.name)} <span class="hint">${i.sets}×${esc(i.reps||'?')}${i.rest?' · '+esc(i.rest):''} · ${esc(impGroup(i.name,i.group))}</span></li>`).join('')}</ul></div>`).join(''):'<p class="hint">Non trovo esercizi. Ogni esercizio deve stare su una riga, per esempio "Panca piana 4x8".</p>'}
+async function impPaste(){try{const t=await navigator.clipboard.readText();if(t){$('#impT').value=t;impPrev()}else status('Gli appunti sono vuoti')}catch(_){status('Il browser non permette di leggere gli appunti: tieni premuto nel riquadro e scegli Incolla');$('#impT').focus()}}
+function impApply(){const p=impParse($('#impT').value);if(!p.days.some(d=>d.items.length))return;const c=cur();
+  const go=()=>{closeImp();mut(cc=>{const g=impBuild(p,{});for(const k of ['days','cap','minRest','notAfter','same','groups','reqs','manual','dayPlan','imported'])cc[k]=g[k]});status('Scheda incollata · controllala: puoi modificare tutto o premere Annulla')};
+  if(c.groups&&c.groups.some(g=>g.ex.length)){closeImp();ask('Sostituire la scheda attuale?',`${c.name||'Questo cliente'} ha già una scheda. La sostituisco con quella incollata? Puoi sempre premere Annulla per tornare indietro.`,null,go)}else go()}
+
 /* ---------- storage ---------- */
 async function flush(){if(store.mode==='pending')return;for(const id of [...dirty]){const c=clients.find(x=>x.id===id);dirty.delete(id);if(!c||c.demo)continue;await writeOne(c)}}
 const isUuid=x=>/^[0-9a-f]{8}-[0-9a-f]{4}-/.test(x||'');
@@ -770,6 +865,7 @@ $('#bDel').onclick=()=>{const c=cur();ask('Eliminare il cliente?',`${c.name||'Qu
 function asApp(){return asAppFor(cur(),res)}
 function asAppFor(c,res){const gOf={};c.groups.forEach(g=>g.ex.forEach(e=>gOf[e.id]=g.name));const days=[];c.days.forEach((on,d)=>{if(!on)return;const day=res.days[d];const it=orderDay(c,d,day.items,res.by);const t=((c.dayPlan||{})[d]||{}).type;days.push({d,label:DAYS_FULL[d]+(t&&t!=='all'?' · '+RL[t]:''),type:t||'all',items:it.map(x=>{const e=res.by[x.id];const nm=(e.name||'').trim()||('Esercizio di '+(gOf[x.id]||'').trim());const fx=fxFor(e);return{id:x.id,name:nm,group:(gOf[x.id]||'').trim(),fx:fx>=0?fx:null,sets:x.sets,reps:e.reps||'',rest:e.rest||'',multi:!!e.multi,pair:e.pair||''}})})});return JSON.stringify({v:1,name:c.name||'',cap:c.cap,days})}
 $('#bApp').onclick=()=>{location.href='coach.html'+(isUuid(curId)?'?c='+curId:'')};
+$('#bImp').onclick=openImp;$('#impPaste').onclick=impPaste;$('#impT').addEventListener('input',impPrev);$('#impNo').onclick=closeImp;$('#impOk').onclick=impApply;$('#imp').addEventListener('click',e=>{if(e.target.id==='imp')closeImp()});$('#imp').addEventListener('keydown',e=>{if(e.key==='Escape')closeImp()});
 $('#bCopy').onclick=async()=>{const t=asText();try{await navigator.clipboard.writeText(t);status('Scheda copiata')}catch(e){ask('Copia la scheda','Il browser non permette la copia automatica: seleziona il testo qui sotto.',t,null)}};
 function asText(){const c=cur();const gOf={};c.groups.forEach(g=>g.ex.forEach(e=>gOf[e.id]=g.name));let out=`${c.name}\n${c.notes?c.notes+'\n':''}\n`;c.days.forEach((on,d)=>{if(!on)return;const day=res.days[d];const it=orderDay(c,d,day.items,res.by);out+=`${DAYS_FULL[d].toUpperCase()}${(c.dayPlan&&c.dayPlan[d]&&c.dayPlan[d].type&&c.dayPlan[d].type!=='all')?' ('+RL[c.dayPlan[d].type]+')':''} – ${day.sets} serie\n`+it.map((x,i)=>{const e=res.by[x.id];return`${i+1}. ${e.name} (${gOf[x.id]}) – ${x.sets} × ${e.reps}${e.rest?', rec. '+e.rest:''}`}).join('\n')+'\n\n'});const rest=c.days.map((on,d)=>on?null:DAYS_FULL[d]).filter(Boolean);if(rest.length)out+='Riposo: '+rest.join(', ');return out}
 
